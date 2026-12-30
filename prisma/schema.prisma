@@ -84,3 +84,20 @@ model CatalogMeta {
 
   @@map("catalog_meta")
 }
+
+/// Singleton row (id = 1): admin-editable criteria for adding series.
+model CatalogSettings {
+  id                  Int      @id @default(1)
+  minRottenTomatoes   Int      @default(85) @map("min_rotten_tomatoes")
+  minMetacritic       Int      @default(75) @map("min_metacritic")
+  minImdb             Float    @default(7.8) @map("min_imdb")
+  minImdbVotes        Int      @default(10000) @map("min_imdb_votes")
+  requireSignals      Int      @default(2) @map("require_signals")
+  minYear             Int?     @default(2000) @map("min_year")
+  enabledServices     String[] @default(["netflix", "prime", "max", "apple", "disney", "starz"]) @map("enabled_services")
+  includeAnimation    Boolean  @default(true) @map("include_animation")
+  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at")
+  updatedBy           String?  @map("updated_by")
+
+  @@map("catalog_settings")
+}
