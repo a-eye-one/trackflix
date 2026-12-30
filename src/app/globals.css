@@ -823,7 +823,9 @@ img, svg { max-width: 100%; }
 
 /* thinner, lower bottom bar: pill ~48px tall (40px tap targets),
    8px above the safe area (shell is 100svh, so it stays clear of
-   Safari's toolbar); spacer shrinks 82px -> 62px, card gains 20px */
+   Safari's toolbar). Spacer 76px = pill top (8+48) + 20px gap
+   between card bottom and bottom bar; 72px (16px gap) on short
+   phones. Card height flexes to absorb it, still always fits. */
 .bottom-nav {
   bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   padding: 4px 8px;
@@ -836,8 +838,50 @@ img, svg { max-width: 100%; }
   top: -5px; right: -14px;
   min-width: 16px; height: 16px; line-height: 16px; font-size: 10px;
 }
-.bottom-spacer { height: calc(62px + env(safe-area-inset-bottom, 0px)); }
-.toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.bottom-spacer { height: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.toast { bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
 @media (max-height: 700px) {
-  .bottom-spacer { height: calc(60px + env(safe-area-inset-bottom, 0px)); }
+  .bottom-spacer { height: calc(72px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* ---------- pull-to-refresh: the only vertical scroll ----------
+   Everything fits (no internal vertical scrolling), but a downward
+   pull on the whole page must reach the browser's native
+   pull-to-refresh. That needs: document not position:fixed, no
+   overflow:hidden on html/body, overscroll-behavior-y:auto, and
+   touch-action:pan-y so vertical drags are handed to the browser
+   (horizontal card swipe still arrives as JS pointer events;
+   a vertical-intent drag fires pointercancel and the swipe aborts).
+   Horizontal page lock above is unchanged. In iOS standalone PWA
+   mode there is no native PTR; in Safari/Chrome tabs this reloads. */
+html, body {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow-x: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
+}
+.shell {
+  position: relative;
+  inset: auto;
+  height: 100vh;
+  height: 100svh;
+  max-height: 100svh;
+  overflow: hidden;
+  overflow: clip;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
+}
+.deck, .deck-scroll {
+  touch-action: pan-y;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: auto;
+}
+/* chip rows scroll sideways internally; a vertical pull on them
+   chains to the page so pull-to-refresh still triggers */
+.platforms, .season-pills { overscroll-behavior-y: auto; }
