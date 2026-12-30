@@ -612,7 +612,6 @@ export default function TrackflixApp({
             })}
           </div>
 
-          <p className="swipe-hint">Swipe the card left or right</p>
           <div className="deck-runway" aria-hidden />
           </div>
         </>
