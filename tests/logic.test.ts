@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import {
+  inList,
+  listCounts,
+  matchesSearch,
+  statusBadge,
+  watchUrl,
+  type SeriesItem,
+} from "../src/lib/logic";
+import catalog from "../prisma/catalog.json";
+import legacy from "../prisma/legacy-state.json";
+
+function item(partial: Partial<SeriesItem>): SeriesItem {
+  return {
+    id: "x",
+    title: "X",
+    platform: "netflix",
+    platformLabel: "Netflix",
+    genre: "Drama",
+    years: "2020–",
+    seasonCount: 3,
+    seasonsLabel: "3 seasons",
+    why: "",
+    newSeason: false,
+    newSeasonLabel: null,
+    status: null,
+    watchedThroughSeason: null,
+    review: null,
+    ...partial,
+  };
+}
+
+describe("catalog seed", () => {
+  it("has exactly 85 unique series, 52 new in 2026", () => {
+    expect(catalog.series).toHaveLength(85);
+    expect(new Set(catalog.series.map((s) => s.id)).size).toBe(85);
+    expect(catalog.series.filter((s) => s.newSeason2026)).toHaveLength(52);
+  });
+
+  it("covers all six platforms", () => {
+    expect(new Set(catalog.series.map((s) => s.platform))).toEqual(
+      new Set(["netflix", "prime", "max", "apple", "disney", "starz"]),
+    );
+  });
+});
+
+describe("legacy state", () => {
+  it("matches the original Space counts", () => {
+    expect(legacy.watchedIds).toHaveLength(34);
+    expect(legacy.watchingIds).toHaveLength(3);
+    expect(legacy.dislikedIds).toHaveLength(2);
+    expect(Object.keys(legacy.reviews)).toHaveLength(28);
+  });
+});
+
+describe("list semantics", () => {
+  it("new user: everything is To Watch", () => {
+    const all = catalog.series.map((s) =>
+      item({ id: s.id, seasonCount: s.seasonCount }),
+    );
+    expect(listCounts(all)).toEqual({
+      toWatch: 85,
+      all: 85,
+      watching: 0,
+      watched: 0,
+      disliked: 0,
+    });
+  });
+
+  it("partial progress stays in To Watch", () => {
+    const s = item({ status: "watched", watchedThroughSeason: 2, seasonCount: 5 });
+    expect(inList(s, "toWatch")).toBe(true);
+    expect(inList(s, "watched")).toBe(true);
+  });
+
+  it("fully watched leaves To Watch", () => {
+    const s = item({ status: "watched", watchedThroughSeason: 3, seasonCount: 3 });
+    expect(inList(s, "toWatch")).toBe(false);
+  });
+
+  it("watching and disliked are excluded from To Watch", () => {
+    expect(inList(item({ status: "watching" }), "toWatch")).toBe(false);
+    expect(inList(item({ status: "disliked" }), "toWatch")).toBe(false);
+  });
+
+  it("legacy user gets 58 To Watch (as in the original Space)", () => {
+    const status = new Map<string, SeriesItem["status"]>();
+    legacy.watchedIds.forEach((id) => status.set(id, "watched"));
+    legacy.watchingIds.forEach((id) => status.set(id, "watching"));
+    legacy.dislikedIds.forEach((id) => status.set(id, "disliked"));
+    const through = legacy.watchedThroughSeason as Record<string, number>;
+    const all = catalog.series.map((s) =>
+      item({
+        id: s.id,
+        seasonCount: s.seasonCount,
+        status: status.get(s.id) ?? null,
+        watchedThroughSeason: through[s.id] ?? null,
+      }),
+    );
+    expect(listCounts(all)).toEqual({
+      toWatch: 58,
+      all: 85,
+      watching: 3,
+      watched: 34,
+      disliked: 2,
+    });
+  });
+});
+
+describe("badges, search, watch urls", () => {
+  it("progress badge wins over new badge", () => {
+    const s = item({ watchedThroughSeason: 2, seasonCount: 5, newSeason: true });
+    expect(statusBadge(s, 2026)).toEqual({
+      text: "WATCHED THROUGH S2 · S3 TO WATCH",
+      kind: "progress",
+    });
+  });
+
+  it("new badge", () => {
+    expect(statusBadge(item({ newSeason: true }), 2026)?.text).toBe(
+      "★ NEW IN 2026",
+    );
+    expect(statusBadge(item({}), 2026)).toBeNull();
+  });
+
+  it("search matches title or genre", () => {
+    const s = item({ title: "Severance", genre: "Sci-fi thriller" });
+    expect(matchesSearch(s, "sever")).toBe(true);
+    expect(matchesSearch(s, "sci-fi")).toBe(true);
+    expect(matchesSearch(s, "comedy")).toBe(false);
+    expect(matchesSearch(s, "  ")).toBe(true);
+  });
+
+  it("watch urls for all platforms", () => {
+    for (const platform of ["netflix", "prime", "max", "apple", "disney", "starz"]) {
+      const url = watchUrl({ platform, title: "The Pitt" });
+      expect(url).toContain("The%20Pitt");
+      expect(url.startsWith("https://")).toBe(true);
+    }
+  });
+});
