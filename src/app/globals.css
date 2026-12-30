@@ -591,14 +591,13 @@ html, body { height: 100vh; height: 100svh; overflow: hidden; }
 .search { width: calc(100% - (var(--gutter) * 2)); }
 .deck-scroll {
   flex: 1 1 auto; min-height: 0;
-  overflow-y: auto; overflow-x: clip;
-  overscroll-behavior-y: contain;
+  overflow-y: hidden; overflow-y: clip; overflow-x: clip;
+  overscroll-behavior: none;
   scrollbar-width: none;
   display: flex; flex-direction: column;
 }
 .deck-scroll::-webkit-scrollbar { display: none; }
-.deck { flex: 0 0 auto; height: calc(100% - 10px); min-height: 340px; }
-.deck-runway { flex: 0 0 auto; height: 260px; }
+.deck { flex: 1 1 auto; min-height: 0; height: auto; }
 .empty { margin-left: var(--gutter); margin-right: var(--gutter); }
 .bottom-spacer {
   flex: 0 0 auto; height: calc(82px + env(safe-area-inset-bottom, 0px));
@@ -695,8 +694,7 @@ img, svg { max-width: 100%; }
   max-width: 100%;
   overflow-x: hidden;
   overflow-x: clip;
-  overscroll-behavior-x: none;
-  overscroll-behavior-y: contain;
+  overscroll-behavior: none;
   touch-action: pan-y;
 }
 
@@ -748,4 +746,98 @@ img, svg { max-width: 100%; }
 .bottom-nav .count { font-size: 11px; font-weight: 700; }
 @media (max-width: 420px) {
   .bottom-nav .nav-label { font-size: 11px; }
+}
+
+/* ---------- always fits: no vertical scrolling anywhere ----------
+   The shell is exactly 100svh (Safari toolbar visible) and every row
+   is fixed-height except the deck, which flexes to whatever space is
+   left. The card fills the deck (cap 600px on tall screens) and its
+   text compresses instead of pushing the controls out, so header,
+   search, filters, counter, card and bottom pill are all visible
+   without scrolling on any phone. With no scrollable overflow the
+   scroll-hide tracker never fires and both bars simply stay visible. */
+.deck-scroll {
+  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 24px; /* card shadow may bleed, layout cannot */
+  overscroll-behavior: none;
+}
+.deck {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  /* JS owns horizontal swipe; vertical drags do nothing (no scroll) */
+  touch-action: none;
+}
+.card { height: min(var(--card-h), 100%); }
+.empty { min-height: 0; }
+
+/* card content compresses to the card height: description/review
+   shrink (and clamp) first, controls are never pushed out/clipped */
+.card-inner > * { min-height: 0; }
+.card-top, .actions, .season-row, .card-bottom { flex: 0 0 auto; }
+.card h2 {
+  display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden;
+  -webkit-line-clamp: 2;
+}
+.badges, .meta { flex: 0 1 auto; overflow: hidden; }
+.why { flex: 0 1 auto; }
+.review-strip { flex: 0 1 auto; overflow: hidden; }
+.card-spacer { flex: 1 1 0; min-height: 0; }
+
+/* review modal also fits the small viewport */
+.modal { max-height: calc(100vh - 40px); max-height: calc(100svh - 40px); overflow-y: auto; }
+
+/* short phones (iPhone SE class, 667px): compact fixed rows + card
+   internals so the deck still gets ~310px within Safari's ~553px svh */
+@media (max-height: 700px) {
+  :root { --header-h: 54px; }
+  .search { margin-top: 7px; padding-top: 7px; padding-bottom: 7px; }
+  .platforms { margin-top: 5px; }
+  .platform-pill { padding-top: 4px; padding-bottom: 4px; }
+  .counter-row { margin-top: 5px; margin-bottom: 4px; }
+  .arrow { width: 30px; height: 30px; }
+  .bottom-spacer { height: calc(74px + env(safe-area-inset-bottom, 0px)); }
+  .card-inner { padding: 13px 16px 12px; }
+  .card h2 { font-size: 19px; line-height: 1.1; }
+  .badges { margin-top: 6px; }
+  .badge { font-size: 9.5px; padding: 3px 7px; }
+  .meta { margin-top: 6px; font-size: 11.5px; line-height: 1.3; }
+  .why { margin-top: 4px; font-size: 12.5px; line-height: 1.35; -webkit-line-clamp: 2; }
+  .review-strip { margin-top: 7px; padding: 6px 10px; }
+  .review-strip .comment { -webkit-line-clamp: 1; font-size: 12.5px; }
+  .actions, .card-bottom { margin-top: 7px; }
+  .toggle-btn, .review-btn, .watch-btn { height: 36px; font-size: 12.5px; }
+  .season-row { margin-top: 6px; }
+  .season-label { font-size: 11px; }
+  .season-pills { margin-top: 4px; }
+  .season-pill { padding: 3px 10px; font-size: 11.5px; }
+}
+/* very short / landscape-ish heights: squeeze further, still no scroll */
+@media (max-height: 560px) {
+  .why { -webkit-line-clamp: 1; }
+  .review-strip .comment { display: none; }
+  .card h2 { font-size: 17px; }
+  .toggle-btn, .review-btn, .watch-btn { height: 33px; }
+}
+
+/* thinner, lower bottom bar: pill ~48px tall (40px tap targets),
+   8px above the safe area (shell is 100svh, so it stays clear of
+   Safari's toolbar); spacer shrinks 82px -> 62px, card gains 20px */
+.bottom-nav {
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  padding: 4px 8px;
+  border-radius: 24px;
+}
+.bottom-nav button { padding: 4px 2px 3px; gap: 1px; min-height: 40px; }
+.bottom-nav .nav-icon svg { width: 20px; height: 20px; }
+.bottom-nav .nav-label { font-size: 11px; line-height: 1.1; }
+.bottom-nav .count {
+  top: -5px; right: -14px;
+  min-width: 16px; height: 16px; line-height: 16px; font-size: 10px;
+}
+.bottom-spacer { height: calc(62px + env(safe-area-inset-bottom, 0px)); }
+.toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+@media (max-height: 700px) {
+  .bottom-spacer { height: calc(60px + env(safe-area-inset-bottom, 0px)); }
 }
