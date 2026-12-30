@@ -42,7 +42,7 @@
   --gutter: 20px;
   --header-h: 60px;
   --card-gap: 26px;
-  --card-h: 540px;
+  --card-h: 600px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -320,10 +320,6 @@ img { -webkit-user-drag: none; user-select: none; }
   font-size: 13.5px; font-weight: 600; text-decoration: underline;
   text-underline-offset: 3px;
 }
-.swipe-hint {
-  text-align: center; margin: 13px 0 0;
-  font-size: 13px; color: var(--faint); font-weight: 600;
-}
 .empty {
   text-align: center; padding: 60px 24px; color: var(--muted);
   background: var(--card); border-radius: 26px; box-shadow: var(--shadow);
@@ -334,7 +330,7 @@ img { -webkit-user-drag: none; user-select: none; }
   :root {
     --card-w: min(486px, 80.5vw);
     --card-gap: 24px;
-    --card-h: min(560px, calc(100svh - 330px));
+    --card-h: min(600px, calc(100svh - 300px));
   }
   .shell { padding: 10px 16px 126px; }
   .card { border-radius: 24px; }
@@ -461,7 +457,6 @@ html, body { height: 100vh; height: 100svh; overflow: hidden; }
 .arrow svg { width: 18px; height: 18px; }
 .deck { flex: 1 1 auto; min-height: 0; height: auto; }
 .card { top: 50%; height: min(var(--card-h), 100%); }
-.swipe-hint { margin-top: 8px; flex: 0 0 auto; }
 .empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 14px; padding: 24px; }
 .bottom-nav {
   position: relative; left: auto; bottom: auto; transform: none;
@@ -518,7 +513,7 @@ html, body { height: 100vh; height: 100svh; overflow: hidden; }
 .review-strip { margin-top: 12px; padding: 9px 13px; }
 
 @media (max-width: 640px) {
-  :root { --card-w: min(486px, calc(100vw - 76px)); --card-gap: 24px; --card-h: 560px; }
+  :root { --card-w: min(486px, calc(100vw - 76px)); --card-gap: 24px; --card-h: 600px; }
     .logo { font-size: 27px; }
   .card-inner { padding: 19px 19px 16px; }
   .card h2 { font-size: 24px; }
@@ -546,8 +541,7 @@ html, body { height: 100vh; height: 100svh; overflow: hidden; }
   .actions, .card-bottom { margin-top: 9px; }
   .toggle-btn, .review-btn, .watch-btn { height: 40px; }
   .season-row { margin-top: 8px; }
-  .swipe-hint { margin-top: 6px; font-size: 12px; }
-  .bottom-nav { margin-top: 8px; padding: 5px 8px; }
+    .bottom-nav { margin-top: 8px; padding: 5px 8px; }
   .nav-icon svg { width: 20px; height: 20px; }
   .nav-label { font-size: 9.5px; }
 }
@@ -559,8 +553,7 @@ html, body { height: 100vh; height: 100svh; overflow: hidden; }
   .why { -webkit-line-clamp: 2; }
   .review-strip .stars { font-size: 13px; }
   .season-label { font-size: 11.5px; }
-  .swipe-hint { display: none; }
-}
+  }
 
 /* ---------- Space scroll-hide bars + original logo ---------- */
 .shell { position: relative; padding: 0; overflow: hidden; }
@@ -604,7 +597,7 @@ html, body { height: 100vh; height: 100svh; overflow: hidden; }
   display: flex; flex-direction: column;
 }
 .deck-scroll::-webkit-scrollbar { display: none; }
-.deck { flex: 0 0 auto; height: calc(100% - 30px); min-height: 340px; }
+.deck { flex: 0 0 auto; height: calc(100% - 10px); min-height: 340px; }
 .deck-runway { flex: 0 0 auto; height: 260px; }
 .empty { margin-left: var(--gutter); margin-right: var(--gutter); }
 .bottom-spacer {
@@ -649,4 +642,110 @@ html, body { height: 100vh; height: 100svh; overflow: hidden; }
   .actions, .card-bottom { margin-top: 9px; }
   .toggle-btn, .review-btn, .watch-btn { height: 40px; }
   .season-row { margin-top: 8px; }
+}
+
+/* ---------- fixed horizontally: page never scrolls left/right ----------
+   Layered so no single iOS Safari quirk can shift the page sideways:
+   1. html/body clip horizontal overflow (clip = no scroll container,
+      so there is nothing for a touch drag to pan; hidden is fallback).
+   2. The shell is position:fixed to the viewport, so the document
+      itself has no scrollable overflow at all.
+   3. Peek cards are clipped at the deck, chip rows scroll only
+      internally and never chain overscroll to the page.
+   Card swipe (JS pointer drag, deck touch-action: pan-y) and the
+   sideways platform/season chip rows keep working: touch-action is
+   intersected only up to the nearest scroll container, so the chips'
+   pan-x is not cancelled by the shell's pan-y. */
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: none;
+  touch-action: pan-y;
+}
+body { position: relative; }
+.shell {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: min(738px, 100%);
+  margin-inline: auto;
+  overflow: hidden;
+  overflow: clip;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: none;
+  touch-action: pan-y;
+}
+img, svg { max-width: 100%; }
+.brand, .brand-text { min-width: 0; overflow: hidden; }
+.tagline { overflow: hidden; text-overflow: ellipsis; }
+
+/* deck: peek cards clip here instead of widening the page;
+   clip-margin keeps the card shadow from being sheared off */
+.deck {
+  overflow-x: hidden;
+  overflow-x: clip;
+  overflow-clip-margin: 48px;
+  touch-action: pan-y;
+  overscroll-behavior-x: none;
+}
+.deck-scroll {
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+}
+
+/* sideways chip rows: scroll internally only, never drag the page */
+.platforms, .season-pills {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: none;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* fixed/absolute chrome stays inside the viewport width */
+.bottom-nav { max-width: calc(100% - (var(--gutter) * 2)); }
+.toast { max-width: calc(100vw - 32px); max-width: calc(100dvw - 32px); }
+.avatar-menu { max-width: calc(100vw - (var(--gutter) * 2)); max-width: calc(100dvw - (var(--gutter) * 2)); }
+.modal-backdrop { overflow-x: hidden; overflow-x: clip; touch-action: pan-y; }
+.modal { max-width: min(440px, 100%); }
+
+/* iOS Safari zooms (and then lets the page pan sideways) when a focused
+   input's font-size is under 16px; keep search/textarea at 16px. */
+.search { font-size: 16px; }
+.modal textarea { font-size: 16px; }
+
+@media (max-width: 640px) {
+  :root {
+    --card-w: min(486px, calc(100vw - 76px));
+    --card-w: min(486px, calc(100dvw - 76px));
+  }
+}
+
+/* bottom bar uses the app font: same system sans stack as body,
+   inherited by buttons/labels/counts (condensed logo font stays
+   on the wordmark only); Space button weights/sizes */
+.bottom-nav {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.bottom-nav button,
+.bottom-nav .nav-label,
+.bottom-nav .count { font-family: inherit; }
+.bottom-nav .nav-label {
+  font-size: 11.5px; font-weight: 600; letter-spacing: normal;
+  line-height: 1.15;
+}
+.bottom-nav button.active .nav-label { font-weight: 700; }
+.bottom-nav .count { font-size: 11px; font-weight: 700; }
+@media (max-width: 420px) {
+  .bottom-nav .nav-label { font-size: 11px; }
 }
