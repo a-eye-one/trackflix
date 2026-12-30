@@ -134,8 +134,8 @@ export function statusBadge(
 }
 
 /* ---------- pull-to-refresh gesture (standalone PWA) ---------- */
-export const PTR_THRESHOLD = 60; // raw px of downward pull to trigger
-export const PTR_MAX_VISUAL = 96; // cap on shell translation
+export const PTR_THRESHOLD = 110; // raw px: pull low enough, release earlier cancels
+export const PTR_MAX_VISUAL = 110; // cap on shell translation
 
 /** Visual pull distance with resistance, 0 when not pulling down. */
 export function ptrVisualPull(dy: number): number {
