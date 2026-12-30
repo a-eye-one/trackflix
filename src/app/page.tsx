@@ -10,12 +10,11 @@ export default async function Home() {
   if (!session?.user?.id) {
     return (
       <main className="shell">
-        <header className="header" style={{ justifyContent: "center" }}>
+        <div className="top-spacer" aria-hidden />
+        <header className="header">
           <div className="brand">
-            <span className="logo-tile">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/trackflix-icon.png" alt="" aria-hidden />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="logo-img" src="/trackflix-icon.png" alt="" aria-hidden />
             <span className="brand-text">
               <h1 className="logo">
                 TRACK<span className="flix">FLIX</span>
