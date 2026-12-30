@@ -10,19 +10,22 @@ export default async function Home() {
   if (!session?.user?.id) {
     return (
       <main className="shell">
-        <header className="header">
-          <img className="logo-icon" src="/trackflix-icon.png" alt="" aria-hidden />
-          <h1 className="logo">
-            TRACK<span className="flix">FLIX</span>
-          </h1>
-          <p className="tagline">THE BEST SERIES, CHECKED OFF</p>
+        <header className="header" style={{ justifyContent: "center" }}>
+          <div className="brand">
+            <span className="logo-tile">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/trackflix-icon.png" alt="" aria-hidden />
+            </span>
+            <span className="brand-text">
+              <h1 className="logo">
+                TRACK<span className="flix">FLIX</span>
+              </h1>
+              <span className="tagline">THE BEST SERIES, CHECKED OFF</span>
+            </span>
+          </div>
         </header>
         <section className="signin">
-          <p>
-            The best series across Netflix, Prime Video, HBO Max, Apple TV,
-            Disney+ and Starz — with your own watched list, season progress,
-            and reviews.
-          </p>
+          <p>Your own watched list, season progress, and reviews.</p>
           <form
             action={async () => {
               "use server";
@@ -39,10 +42,7 @@ export default async function Home() {
               Sign in with Google
             </button>
           </form>
-          <p style={{ fontSize: 13 }}>
-            Each account gets its own tracking and reviews. New here? You
-            start with the full catalog in To Watch.
-          </p>
+          <p style={{ fontSize: 13 }}>New here? You start in To Watch.</p>
         </section>
       </main>
     );
