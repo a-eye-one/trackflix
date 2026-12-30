@@ -898,28 +898,36 @@ html, body {
    chains to the page so pull-to-refresh still triggers */
 .platforms, .season-pills { overscroll-behavior-y: auto; }
 
-/* ---------- custom pull-to-refresh (standalone PWA only) ---------- */
-.shell.ptr-enabled { touch-action: none; }
-.shell.ptr-enabled .platforms, .shell.ptr-enabled .season-pills { touch-action: pan-x pan-y; }
+/* ---------- custom pull-to-refresh (standalone PWA only) ----------
+   touch-action:none on shell AND deck: deck's pan-y let iOS take the
+   vertical gesture (pointercancel) when the pull started on the card,
+   so PTR never fired there. Chip rows keep pan-x: browser handles
+   their sideways scroll, vertical pulls still reach JS. */
+.shell.ptr-enabled,
+.shell.ptr-enabled .deck,
+.shell.ptr-enabled .deck-scroll { touch-action: none; }
+.shell.ptr-enabled .platforms,
+.shell.ptr-enabled .season-pills { touch-action: pan-x; }
+/* Safari-style spinner: sits in the gap the shell opens as it follows
+   the pull (shell translates down, indicator rides with it from
+   above the top edge); grey spokes, no circle/badge background. */
 .ptr-indicator {
-  position: absolute; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 50%;
-  width: 34px; height: 34px; margin-left: -17px; z-index: 130;
+  position: fixed; top: calc(env(safe-area-inset-top, 0px) - 34px); left: 50%;
+  width: 30px; height: 30px; z-index: 130;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 50%; background: var(--card); border: 1px solid var(--border);
-  box-shadow: 0 4px 14px rgba(0,0,0,.14); pointer-events: none;
-  color: var(--dim);
+  pointer-events: none; color: var(--dim);
 }
-.ptr-indicator svg { width: 18px; height: 18px; }
-.ptr-indicator.ready { color: var(--accent); }
-.ptr-indicator.spinning svg { animation: ptr-spin .7s linear infinite; }
+.ptr-spinner { width: 26px; height: 26px; }
+.ptr-spinner.spinning { animation: ptr-spin 1s steps(12) infinite; }
 @keyframes ptr-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .ptr-indicator.spinning svg { animation-duration: 1.6s; }
+  .ptr-spinner.spinning { animation-duration: 2s; }
 }
 
-/* ---------- card look: original Space screenshot (dark) ----------
-   Same palette tokens light/dark; provider colors from screenshot:
-   Max is purple, Watched solid green, gold review, red Watch Now. */
+/* ---------- card design: reverted to pre-rebuild simple card ----------
+   Daniel + Marouby: undo the Space-screenshot card proportions/colors,
+   keep the exact light/dark palette tokens above. Provider colors stay
+   for the service filter badges (and the small provider badge). */
 :root {
   --provider-netflix: #e50914;
   --provider-prime: #00a8e1;
@@ -927,16 +935,6 @@ html, body {
   --provider-apple: #111111;
   --provider-disney: #113ccf;
   --provider-starz: #111111;
-  --watched-solid: #3f9e4d;
-  --watched-solid-text: #ffffff;
-  --watch-red: #c81e1e;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --watched-solid: #57b660;
-    --watched-solid-text: #10140f;
-    --watch-red: #d22f27;
-  }
 }
 .badge.netflix, .platform-pill.netflix.active { background: var(--provider-netflix); border-color: var(--provider-netflix); }
 .badge.prime, .platform-pill.prime.active { background: var(--provider-prime); border-color: var(--provider-prime); }
@@ -949,145 +947,138 @@ html, body {
 }
 
 .search { border-radius: 17px; }
-.platform-pill { padding: 8px 15px; font-size: 13.5px; font-weight: 600; color: var(--text); background: var(--surface); }
+.platform-pill { padding: 6px 13px; font-size: 12.5px; font-weight: 600; color: var(--text); background: var(--surface); }
 .platform-pill.active { color: var(--bg); }
-.arrow { width: 46px; height: 46px; background: var(--surface); }
+.platform-pill.netflix.active, .platform-pill.prime.active, .platform-pill.max.active,
+.platform-pill.apple.active, .platform-pill.disney.active, .platform-pill.starz.active { color: #fff; }
+.arrow { width: 42px; height: 42px; background: var(--surface); }
 
+/* simple original card: surface, modest radius, compact controls */
 .card {
-  border-radius: 28px;
+  border-radius: 24px;
   border: 1px solid var(--border);
   background: var(--surface);
 }
-.card-inner { padding: 24px 24px 22px; }
-.card h2 { font-size: 33px; font-weight: 800; line-height: 1.16; letter-spacing: -.3px; }
-.badges { flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px; }
+.card-inner { padding: 22px 22px 18px; }
+.card h2 { font-size: 27px; font-weight: 700; line-height: 1.14; letter-spacing: -.2px; }
+.badges { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 11px; }
 .badge {
-  border-radius: 999px; padding: 6px 12px;
-  font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  border-radius: 7px; padding: 4.5px 8px;
+  font-size: 10.5px; font-weight: 800; letter-spacing: .7px;
 }
-.badge.platform { margin-top: 6px; padding: 7px 14px; }
+.badge.platform { margin-top: 4px; padding: 4.5px 8px; }
 .badge.progress { background: var(--watched-soft-bg); color: var(--watched-soft-text); }
-.meta { margin-top: 14px; font-size: 13.5px; }
-.why { font-size: 14px; line-height: 1.55; -webkit-line-clamp: 4; }
-/* screenshot card with a review shows no meta/why crowding:
-   compress them so review + controls keep the screenshot proportions */
-.card-inner.has-review .meta { margin-top: 10px; font-size: 12.5px; }
-.card-inner.has-review .why { -webkit-line-clamp: 2; font-size: 13px; }
+.meta { margin-top: 13px; font-size: 13.5px; }
+.why { font-size: 13px; font-weight: 500; line-height: 1.5; -webkit-line-clamp: 5; }
 
 .review-strip {
-  margin-top: 18px; background: var(--surface2);
-  border-radius: 16px; padding: 16px 18px;
+  margin-top: 14px; background: var(--beige);
+  border-radius: 14px; padding: 11px 15px;
 }
+.review-strip-row { flex-wrap: nowrap; white-space: nowrap; }
 .review-strip .stars { font-size: 15px; letter-spacing: 1px; color: #f0a832; white-space: nowrap; flex: 0 0 auto; }
 .review-strip .stars .off { color: var(--dim); opacity: .45; }
-.review-strip .review-score { font-size: 16px; font-weight: 800; margin-left: 6px; }
+.review-strip .review-score { font-size: 13.5px; font-weight: 800; margin-left: 2px; }
 .review-strip .review-label {
-  margin-top: 10px; font-size: 11px; font-weight: 800;
-  letter-spacing: .12em; color: var(--dim);
+  margin-top: 5px; font-size: 10.5px; font-weight: 800;
+  letter-spacing: 1.4px; color: var(--muted);
 }
-.review-strip .comment { margin-top: 8px; font-size: 16px; }
+.review-strip .comment { margin-top: 5px; font-size: 14px; }
 
-.actions { gap: 12px; margin-top: 20px; }
+.actions { gap: 9px; margin-top: 16px; }
 .toggle-btn {
-  height: 52px; border-radius: 999px; padding: 0 14px;
-  font-size: 15px; font-weight: 700;
-  background: var(--surface); border: 1px solid var(--border); color: var(--text);
-  overflow: hidden; text-overflow: ellipsis;
+  flex: 1; height: 42px; border-radius: 12px; padding: 0 8px;
+  font-size: 13.5px; font-weight: 700;
+  background: var(--surface2); border: 1.5px solid transparent; color: var(--dim);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.toggle-btn.watched { flex: 0 1 42%; }
-.toggle-btn.disliked { flex: 1 1 auto; }
+.toggle-btn.watched, .toggle-btn.disliked { flex: 1; }
 .toggle-btn.watched.active {
-  background: var(--watched-solid); border-color: var(--watched-solid);
-  color: var(--watched-solid-text);
+  background: var(--watched-soft-bg); border-color: transparent;
+  color: var(--watched-soft-text);
 }
-.toggle-btn.disliked.active { background: var(--disliked); border-color: var(--disliked); color: #fff; }
+.toggle-btn.disliked.active { background: var(--disliked); border-color: transparent; color: #fff; }
 
-.season-row { margin-top: 18px; }
-.season-label { font-size: 14.5px; font-weight: 500; color: var(--dim); }
-.season-label strong { color: var(--text); font-weight: 700; }
-.season-pills { gap: 10px; margin-top: 12px; }
+.season-row { margin-top: 13px; }
+.season-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.season-label strong { color: var(--muted); font-weight: 700; }
+.season-pills { gap: 6.5px; margin-top: 8px; }
 .season-pill {
-  height: 46px; padding: 0 18px; border-radius: 999px;
-  font-size: 14.5px; font-weight: 700;
-  background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  height: auto; padding: 5.5px 12px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 700;
+  background: var(--surface); border: 1.5px solid var(--border); color: var(--muted);
 }
-.season-pill.done {
+.season-pill.done, .season-pill.active {
   background: var(--watched-soft-bg); border-color: var(--watched-soft-bg);
   color: var(--watched-soft-text);
 }
-.season-pill.active {
-  background: var(--watched-solid); border-color: var(--watched-solid);
-  color: var(--watched-solid-text);
-}
 
-.card-bottom { gap: 12px; margin-top: 20px; }
+.card-bottom { gap: 8px; margin-top: 13px; }
 .review-btn {
-  flex: 0 0 31%; height: 54px; border-radius: 999px;
-  font-size: 16px; font-weight: 800;
+  flex: 0 0 34%; height: 42px; border-radius: 12px; padding: 0 6px;
+  background: var(--surface2); color: var(--text);
+  border: 1px solid var(--border);
+  font-size: 14px; font-weight: 800;
 }
 .watch-btn {
-  height: 54px; border-radius: 999px; padding: 0 16px;
-  background: var(--watch-red); font-size: 15.5px; font-weight: 800;
+  flex: 1; height: 42px; border-radius: 12px; padding: 0 12px;
+  background: var(--accent); color: #fff; font-size: 14px; font-weight: 800;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; gap: 6px;
 }
-.watch-btn:hover { background: var(--watch-red); filter: brightness(1.07); }
+.watch-btn:hover { background: var(--red-dark); filter: none; }
 
-/* bottom bar: screenshot icons + count badges, active red on dark-red
-   pill (thin bar kept) */
+/* bottom bar: count badges, active red on soft pill (thin bar kept) */
 .bottom-nav { border-radius: 999px; padding: 4px 6px; }
 .bottom-nav button { border-radius: 999px; }
 .bottom-nav button.active { background: var(--disliked-soft-bg); color: var(--accent); }
 .bottom-nav .count { background: var(--surface2); color: var(--dim); }
-.bottom-nav button.active .count { background: var(--watch-red); color: #fff; }
+.bottom-nav button.active .count { background: var(--accent); color: #fff; }
 
-/* phones: screenshot proportions, still always fits (card flexes,
-   description compresses first) */
+/* phones: compact card, still always fits */
 @media (max-width: 640px) {
-  .card { border-radius: 26px; }
-  .card-inner { padding: 20px 20px 18px; }
-  .card h2 { font-size: 29px; }
-  .platform-pill { padding: 7px 13px; font-size: 13px; }
+  .card { border-radius: 24px; }
+  .card-inner { padding: 19px 19px 16px; }
+  .card h2 { font-size: 24px; }
+  .platform-pill { padding: 5.5px 12px; font-size: 12.5px; }
   .arrow { width: 42px; height: 42px; }
-  .review-strip { margin-top: 14px; padding: 13px 15px; }
-  .actions, .card-bottom { margin-top: 15px; gap: 10px; }
-  .toggle-btn { height: 48px; font-size: 14px; }
-  .season-row { margin-top: 14px; }
-  .season-pill { height: 42px; padding: 0 15px; font-size: 13.5px; }
-  .review-btn, .watch-btn { height: 50px; }
-  .watch-btn { font-size: 14.5px; }
-  .card-inner.has-review .why { -webkit-line-clamp: 1; }
+  .why { -webkit-line-clamp: 4; }
+  .review-strip { margin-top: 12px; padding: 10px 13px; }
+  .actions, .card-bottom { margin-top: 12px; gap: 8px; }
+  .toggle-btn { height: 42px; font-size: 13px; }
+  .season-row { margin-top: 11px; }
+  .season-pill { padding: 5px 11px; font-size: 12px; }
+  .review-btn, .watch-btn { height: 42px; font-size: 13.5px; }
 }
 /* short phones: shrink card internals, never scroll */
 @media (max-height: 700px) {
   .card-inner { padding: 15px 17px 13px; }
-  .card h2 { font-size: 22px; }
+  .card h2 { font-size: 21px; }
   .badges { margin-top: 8px; gap: 6px; }
-  .badge { padding: 4px 10px; font-size: 10px; }
-  .meta { margin-top: 8px; }
-  .card-inner.has-review .why { display: none; }
-  .review-strip { margin-top: 10px; padding: 10px 13px; border-radius: 14px; }
-  .review-strip .stars { font-size: 14px; }
-  .review-strip .review-label { margin-top: 6px; }
-  .review-strip .comment { margin-top: 5px; font-size: 14px; }
-  .actions, .card-bottom { margin-top: 11px; gap: 8px; }
-  .toggle-btn { height: 42px; font-size: 13px; }
-  .season-row { margin-top: 10px; }
-  .season-label { font-size: 12.5px; }
-  .season-pills { margin-top: 7px; gap: 7px; }
-  .season-pill { height: 36px; padding: 0 13px; font-size: 12.5px; }
-  .review-btn, .watch-btn { height: 44px; font-size: 13.5px; }
+  .badge { padding: 3.5px 7px; font-size: 9.5px; }
+  .meta { margin-top: 8px; font-size: 12px; }
+  .why { -webkit-line-clamp: 2; font-size: 12.5px; }
+  .review-strip { margin-top: 9px; padding: 8px 12px; border-radius: 12px; }
+  .review-strip .stars { font-size: 13.5px; }
+  .review-strip .comment { -webkit-line-clamp: 1; font-size: 13px; }
+  .actions, .card-bottom { margin-top: 9px; gap: 8px; }
+  .toggle-btn { height: 38px; font-size: 12.5px; }
+  .season-row { margin-top: 8px; }
+  .season-label { font-size: 12px; }
+  .season-pills { margin-top: 6px; gap: 6px; }
+  .season-pill { padding: 4px 10px; font-size: 11.5px; }
+  .review-btn, .watch-btn { height: 38px; font-size: 13px; }
   .arrow { width: 34px; height: 34px; }
 }
 @media (max-height: 560px) {
   .card h2 { font-size: 19px; }
-  .toggle-btn { height: 38px; }
-  .review-btn, .watch-btn { height: 40px; }
-  .season-pill { height: 32px; }
+  .why { -webkit-line-clamp: 1; }
+  .review-strip .comment { display: none; }
+  .toggle-btn, .review-btn, .watch-btn { height: 35px; }
+  .season-pill { padding: 3.5px 9px; }
 }
 
-/* bottom bar even lower (screenshot): 4px + safe-area, svh shell
-   keeps it clear of Safari's search bar; spacer keeps 20px card gap
-   (4 offset + ~48 pill + 20 gap = 72; 16px gap short phones = 68) */
+/* bottom bar even lower: 4px + safe-area, svh shell keeps it clear
+   of Safari's search bar; spacer keeps ~20px card gap */
 .bottom-nav { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
 .bottom-spacer { height: calc(72px + env(safe-area-inset-bottom, 0px)); }
 .toast { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
