@@ -1,11 +1,13 @@
 import { prisma } from "@/lib/db";
 import type { SeriesItem, Status } from "@/lib/logic";
+import { DEFAULT_SETTINGS, type CatalogSettings } from "@/lib/catalog-settings";
 
 export interface TrackflixState {
   series: SeriesItem[];
   badgeYear: number;
   lastRefreshedAt: string | null;
   isAdmin: boolean;
+  criteria: CatalogSettings;
   user: { email: string; name: string | null; image: string | null };
 }
 
@@ -20,12 +22,13 @@ export function isAdminEmail(email: string | null | undefined): boolean {
 
 /** Full state for one user: shared catalog + ONLY that user's marks/reviews. */
 export async function getStateForUser(userId: string): Promise<TrackflixState> {
-  const [user, catalog, marks, reviews, meta] = await Promise.all([
+  const [user, catalog, marks, reviews, meta, settings] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: userId } }),
     prisma.series.findMany({ orderBy: [{ sortOrder: "asc" }, { title: "asc" }] }),
     prisma.userSeries.findMany({ where: { userId } }),
     prisma.review.findMany({ where: { userId } }),
     prisma.catalogMeta.findUnique({ where: { id: 1 } }),
+    prisma.catalogSettings.findUnique({ where: { id: 1 } }).catch(() => null),
   ]);
 
   interface MarkRow {
@@ -62,6 +65,9 @@ export async function getStateForUser(userId: string): Promise<TrackflixState> {
     badgeYear: meta?.badgeYear ?? new Date().getFullYear(),
     lastRefreshedAt: meta?.lastRefreshedAt?.toISOString() ?? null,
     isAdmin: isAdminEmail(user.email),
+    criteria: settings
+      ? { ...settings, updatedAt: settings.updatedAt.toISOString() }
+      : DEFAULT_SETTINGS,
     user: { email: user.email, name: user.name, image: user.image },
     series: catalog.map((s: SeriesRow) => {
       const mark = markBySeries.get(s.id);

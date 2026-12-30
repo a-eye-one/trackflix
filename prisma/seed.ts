@@ -43,6 +43,12 @@ async function main() {
     },
   });
 
+  await prisma.catalogSettings.upsert({
+    where: { id: 1 },
+    update: {},
+    create: { id: 1 },
+  });
+
   const count = await prisma.series.count();
   console.log(`Seeded catalog: ${catalog.series.length} entries, ${count} series in DB.`);
 }
