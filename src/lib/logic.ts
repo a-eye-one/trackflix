@@ -132,3 +132,35 @@ export function statusBadge(
   }
   return null;
 }
+
+/* ---------- pull-to-refresh gesture (standalone PWA) ---------- */
+export const PTR_THRESHOLD = 60; // raw px of downward pull to trigger
+export const PTR_MAX_VISUAL = 96; // cap on shell translation
+
+/** Visual pull distance with resistance, 0 when not pulling down. */
+export function ptrVisualPull(dy: number): number {
+  if (dy <= 0) return 0;
+  return Math.min(PTR_MAX_VISUAL, dy * 0.6);
+}
+
+/**
+ * Gesture intent from a drag delta:
+ * - "horizontal": card swipe wins, PTR cancels
+ * - "pull": vertical downward intent, PTR activates
+ * - "pending": not enough movement yet
+ */
+export function ptrIntent(dx: number, dy: number): "horizontal" | "pull" | "pending" {
+  if (Math.abs(dx) > 10 && Math.abs(dx) >= Math.abs(dy)) return "horizontal";
+  if (dy > 8 && dy > Math.abs(dx)) return "pull";
+  return "pending";
+}
+
+/** Release past threshold (and not cancelled) triggers refresh. */
+export function ptrShouldRefresh(active: boolean, dy: number, cancelled: boolean): boolean {
+  return !cancelled && active && dy >= PTR_THRESHOLD;
+}
+
+/** 0..1 progress toward threshold, for the Safari-style spinner spokes. */
+export function ptrProgress(dy: number): number {
+  return Math.min(1, Math.max(0, dy / PTR_THRESHOLD));
+}

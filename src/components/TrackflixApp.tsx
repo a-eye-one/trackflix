@@ -7,6 +7,11 @@ import {
   inList,
   listCounts,
   matchesSearch,
+  ptrIntent,
+  ptrProgress,
+  ptrShouldRefresh,
+  ptrVisualPull,
+  PTR_THRESHOLD,
   watchUrl,
   type ListKey,
   type SeriesItem,
@@ -31,6 +36,31 @@ function Stars({ rating }: { rating: number }) {
         <span key={i} className={i < rating ? "" : "off"}>★</span>
       ))}
     </span>
+  );
+}
+
+
+/** iOS/Safari-style activity indicator: 12 grey spokes. During a pull
+ *  the spokes light up proportionally to progress; while refreshing
+ *  the whole wheel rotates in steps, like Safari's. */
+function PtrSpinner({ progress, spinning }: { progress: number; spinning: boolean }) {
+  return (
+    <svg
+      className={`ptr-spinner${spinning ? " spinning" : ""}`}
+      viewBox="0 0 24 24"
+      aria-hidden
+      style={spinning ? undefined : { transform: `rotate(${progress * 90}deg)` }}
+    >
+      {Array.from({ length: 12 }, (_, i) => (
+        <line
+          key={i}
+          x1="12" y1="2.5" x2="12" y2="7"
+          transform={`rotate(${i * 30} 12 12)`}
+          stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"
+          opacity={spinning ? 0.15 + (i / 12) * 0.85 : progress * 12 > i ? 0.9 : 0.18}
+        />
+      ))}
+    </svg>
   );
 }
 
@@ -69,7 +99,7 @@ function SeriesCard({
   const partial = through > 0 && through < series.seasonCount;
   const tab = interactive ? undefined : -1;
   return (
-    <div className={`card-inner${series.review && (series.review.rating !== null || series.review.comment) ? " has-review" : ""}`}>
+    <div className="card-inner">
       <div className="card-top">
         <h2>{series.title}</h2>
         <span className={`badge platform ${series.platform}`}>{series.platformLabel}</span>
@@ -206,7 +236,7 @@ function SeriesCard({
             onMutate("/api/marks", { seriesId: series.id, action: "watchNow" });
           }}
         >
-          ▶ Watch Now on {series.platformLabel} <span aria-hidden>↗</span>
+          ▶ Watch Now
         </a>
       </div>
     </div>
@@ -407,10 +437,9 @@ export default function TrackflixApp({
   }
 
   /* ---------- custom pull-to-refresh (standalone only) ---------- */
-  const PTR_THRESHOLD = 70;
   async function refreshState() {
     setRefreshing(true);
-    setPullY(PTR_THRESHOLD);
+    setPullY(ptrVisualPull(PTR_THRESHOLD));
     try {
       const res = await fetch("/api/state", { cache: "no-store" });
       if (!res.ok) throw new Error("Refresh failed");
@@ -428,7 +457,10 @@ export default function TrackflixApp({
     if (!standalone || refreshing || reviewing || menuOpen) return;
     if (e.pointerType === "mouse") return;
     const target = e.target as HTMLElement;
-    if (target.closest("button, input, textarea, a, .platforms, .season-pills, .bottom-nav, .modal-backdrop, .avatar-wrap")) return;
+    // Only exclude true chrome/text entry. Card buttons, season pills and
+    // filter pills must still start a pull (click is suppressed if the
+    // pull activates), otherwise most of the card is a dead zone.
+    if (target.closest("input, textarea, .bottom-nav, .modal-backdrop, .avatar-wrap")) return;
     pull.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, active: false };
   }
   function onShellPointerMove(e: React.PointerEvent) {
@@ -437,20 +469,24 @@ export default function TrackflixApp({
     const dx = e.clientX - d.startX;
     const dy = e.clientY - d.startY;
     if (!d.active) {
-      if (Math.abs(dx) > 10 && Math.abs(dx) >= Math.abs(dy)) { pull.current = null; return; } // horizontal swipe wins
-      if (dy > 10 && dy > Math.abs(dx)) d.active = true;
+      const intent = ptrIntent(dx, dy);
+      if (intent === "horizontal") { pull.current = null; return; } // card swipe wins
+      if (intent === "pull") d.active = true;
       else return;
     }
-    if (dy <= 0) { setPullY(0); return; }
-    // Resistance + cap: smooth follow, max ~110px visual.
-    setPullY(Math.min(110, dy * 0.55));
+    setPullY(ptrVisualPull(dy));
   }
   function endPull(e: React.PointerEvent, cancelled = false) {
     const d = pull.current;
     if (!d || e.pointerId !== d.pointerId) return;
     pull.current = null;
     const dy = e.clientY - d.startY;
-    if (!cancelled && d.active && dy >= PTR_THRESHOLD) void refreshState();
+    if (d.active) {
+      // A real pull must not also click the button it started on.
+      suppressClick.current = true;
+      setTimeout(() => (suppressClick.current = false), 350);
+    }
+    if (ptrShouldRefresh(d.active, dy, cancelled)) void refreshState();
     else setPullY(0);
   }
 
@@ -531,28 +567,33 @@ export default function TrackflixApp({
   );
 
   return (
+    <>
+      {(pullY > 2 || refreshing) && (
+        <div
+          className="ptr-indicator"
+          style={{
+            opacity: refreshing ? 1 : ptrProgress(pullY / 0.6),
+            transform: `translateX(-50%) translateY(${Math.min(pullY, 40)}px)`,
+          }}
+          aria-hidden
+        >
+          <PtrSpinner progress={refreshing ? 1 : ptrProgress(pullY / 0.6)} spinning={refreshing} />
+        </div>
+      )}
     <main
       className={`shell${standalone ? " ptr-enabled" : ""}`}
       onPointerDown={onShellPointerDown}
       onPointerMove={onShellPointerMove}
       onPointerUp={(e) => endPull(e)}
       onPointerCancel={(e) => endPull(e, true)}
+      onClickCapture={(e) => {
+        if (suppressClick.current) { e.preventDefault(); e.stopPropagation(); }
+      }}
       style={{
         transform: pullY ? `translateY(${pullY}px)` : undefined,
         transition: pull.current?.active || refreshing ? "none" : "transform 260ms ease-out",
       }}
     >
-      {(pullY > 4 || refreshing) && (
-        <div
-          className={`ptr-indicator${refreshing ? " spinning" : pullY >= PTR_THRESHOLD * 0.55 ? " ready" : ""}`}
-          style={{ transform: `translateY(${-pullY}px)`, opacity: Math.min(1, pullY / 40) }}
-          aria-hidden
-        >
-          <svg viewBox="0 0 24 24" style={{ transform: refreshing ? undefined : `rotate(${Math.min(270, pullY * 3)}deg)` }}>
-            <path d="M20 12a8 8 0 1 1-2.34-5.66M20 3v5h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
-      )}
       <div className={`top-spacer${barsVisible ? "" : " bars-hidden"}`} aria-hidden />
       <header
         className={`header${barsVisible ? "" : " bars-hidden"}`}
@@ -756,6 +797,7 @@ export default function TrackflixApp({
 
       {toast && <div className="toast" role="status">{toast}</div>}
     </main>
+    </>
   );
 }
 
