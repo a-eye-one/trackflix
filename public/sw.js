@@ -3,13 +3,13 @@
    - Navigations & API/auth: network-first, never cached (private per-user data).
    - Static assets (/_next/static, icons, images, fonts): cache-first.
    - Offline fallback page for failed navigations. */
-const VERSION = "trackflix-v2";
+const VERSION = "trackflix-v3";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [
   OFFLINE_URL,
   "/manifest.webmanifest",
-  "/trackflix-icon.png",
+  "/trackflix-icon.png?v=space2",
   "/icon-192.png",
   "/icon-512.png",
   "/icon-maskable-512.png",
