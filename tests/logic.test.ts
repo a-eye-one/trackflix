@@ -153,6 +153,8 @@ describe("pull-to-refresh gesture", () => {
   it("threshold is reachable and release triggers only past it", () => {
     expect(ptrShouldRefresh(true, PTR_THRESHOLD, false)).toBe(true);
     expect(ptrShouldRefresh(true, PTR_THRESHOLD - 1, false)).toBe(false);
+    expect(PTR_THRESHOLD).toBe(110);
+    expect(ptrShouldRefresh(true, 80, false)).toBe(false); // short pull cancels
     expect(ptrShouldRefresh(false, 200, false)).toBe(false);
     expect(ptrShouldRefresh(true, 200, true)).toBe(false);
   });
@@ -160,7 +162,7 @@ describe("pull-to-refresh gesture", () => {
     expect(ptrVisualPull(0)).toBe(0);
     expect(ptrVisualPull(-20)).toBe(0);
     expect(ptrVisualPull(50)).toBe(30);
-    expect(ptrVisualPull(1000)).toBe(96);
+    expect(ptrVisualPull(1000)).toBe(110);
   });
   it("progress is proportional for the spinner", () => {
     expect(ptrProgress(0)).toBe(0);
@@ -186,5 +188,21 @@ describe("catalog admin auth", () => {
     expect(isCatalogAdmin({ email: "A@Example.com", adminEmails: "b@example.com, a@example.com" })).toBe(true);
     expect(isCatalogAdmin({ email: "c@example.com", adminEmails: "a@example.com" })).toBe(false);
     expect(isCatalogAdmin({ email: "a@example.com", adminEmails: "" })).toBe(false);
+  });
+});
+
+import { validateSettings, criteriaText, DEFAULT_SETTINGS } from "../src/lib/catalog-settings";
+describe("catalog settings",()=>{
+  it("accepts defaults and describes criteria",()=>{
+    const r=validateSettings(DEFAULT_SETTINGS); expect(r.ok).toBe(true);
+    expect(criteriaText(DEFAULT_SETTINGS)).toContain("Rotten Tomatoes >= 85%");
+    expect(criteriaText(DEFAULT_SETTINGS)).toContain("at least 2 of");
+  });
+  it("rejects out-of-range and empty services",()=>{
+    expect(validateSettings({...DEFAULT_SETTINGS,minImdb:11}).ok).toBe(false);
+    expect(validateSettings({...DEFAULT_SETTINGS,requireSignals:5}).ok).toBe(false);
+    expect(validateSettings({...DEFAULT_SETTINGS,enabledServices:[]}).ok).toBe(false);
+    expect(validateSettings({...DEFAULT_SETTINGS,enabledServices:["hulu"]}).ok).toBe(false);
+    expect(validateSettings({...DEFAULT_SETTINGS,minYear:null}).ok).toBe(true);
   });
 });
