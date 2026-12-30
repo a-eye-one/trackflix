@@ -14,7 +14,7 @@ export default async function Home() {
         <header className="header">
           <div className="brand">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="logo-img" src="/trackflix-icon.png" alt="" aria-hidden />
+            <img className="logo-img" src="/trackflix-icon.png?v=space2" alt="" aria-hidden />
             <span className="brand-text">
               <h1 className="logo">
                 TRACK<span className="flix">FLIX</span>
