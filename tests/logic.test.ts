@@ -168,3 +168,23 @@ describe("pull-to-refresh gesture", () => {
     expect(ptrProgress(PTR_THRESHOLD * 2)).toBe(1);
   });
 });
+
+import { isCatalogAdmin, MIN_CATALOG_TOKEN_LENGTH } from "../src/lib/admin-auth";
+
+describe("catalog admin auth", () => {
+  const token = "t".repeat(MIN_CATALOG_TOKEN_LENGTH);
+  it("accepts correct bearer token", () => {
+    expect(isCatalogAdmin({ authorization: `Bearer ${token}`, catalogToken: token })).toBe(true);
+  });
+  it("rejects wrong / missing token and fails closed when env unset or short", () => {
+    expect(isCatalogAdmin({ authorization: `Bearer ${"x".repeat(40)}`, catalogToken: token })).toBe(false);
+    expect(isCatalogAdmin({ authorization: `Bearer ${token}` })).toBe(false);
+    expect(isCatalogAdmin({ authorization: "Bearer short", catalogToken: "short" })).toBe(false);
+    expect(isCatalogAdmin({})).toBe(false);
+  });
+  it("accepts admin email case-insensitively, rejects others", () => {
+    expect(isCatalogAdmin({ email: "A@Example.com", adminEmails: "b@example.com, a@example.com" })).toBe(true);
+    expect(isCatalogAdmin({ email: "c@example.com", adminEmails: "a@example.com" })).toBe(false);
+    expect(isCatalogAdmin({ email: "a@example.com", adminEmails: "" })).toBe(false);
+  });
+});

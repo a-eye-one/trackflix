@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { isAdminEmail, getStateForUser } from "@/lib/state";
+import { checkCatalogAdmin } from "@/lib/admin-guard";
+import { getStateForUser } from "@/lib/state";
 
 export const dynamic = "force-dynamic";
 
@@ -44,21 +44,18 @@ function validEntry(e: unknown): e is CatalogEntry {
 }
 
 /**
- * Admin-only catalog refresh. The AI research job (weekly / on request)
- * POSTs { series: [...], badgeYear?: number } here; entries are upserted
- * into the shared catalog. Series are NEVER removed and user marks /
- * reviews are NEVER touched. There is no public save endpoint.
+ * Admin-only catalog refresh — catalog updates with NO code change/redeploy.
+ * Auth: `Authorization: Bearer <CATALOG_ADMIN_TOKEN>` (refresh job) OR a
+ * signed-in ADMIN_EMAILS user. The job POSTs
+ * { series: [...], badgeYear?: number }; entries are upserted into the
+ * shared catalog in the database. Series are NEVER removed and user
+ * marks / reviews are NEVER touched. No public access.
  *
- * POST with no series array is a no-op placeholder (used by the Refresh
- * pill until the research job is wired to this endpoint).
+ * POST with no series array is a no-op (returns ok + refreshed: 0).
  */
 export async function POST(req: Request) {
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!userId) {
-    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  }
-  if (!isAdminEmail(session.user.email)) {
+  const { ok, userId } = await checkCatalogAdmin(req);
+  if (!ok) {
     return NextResponse.json({ error: "Admins only" }, { status: 403 });
   }
 
@@ -74,8 +71,8 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: true,
       refreshed: 0,
-      note: "No catalog payload supplied; research refresh job plugs in here.",
-      state: await getStateForUser(userId),
+      note: "No catalog payload supplied.",
+      ...(userId ? { state: await getStateForUser(userId) } : {}),
     });
   }
   if (!entries.every(validEntry)) {
@@ -124,6 +121,6 @@ export async function POST(req: Request) {
   return NextResponse.json({
     ok: true,
     refreshed: entries.length,
-    state: await getStateForUser(userId),
+    ...(userId ? { state: await getStateForUser(userId) } : {}),
   });
 }
