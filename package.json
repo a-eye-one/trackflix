@@ -1,0 +1,41 @@
+{
+  "dependencies": {
+    "@prisma/client": "^6.19.0",
+    "next": "^15.5.0",
+    "next-auth": "5.0.0-beta.32",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "description": "Trackflix — discover and track great series. Multi-tenant, Google-authenticated.",
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.31",
+    "prisma": "^6.19.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "trackflix",
+  "private": true,
+  "scripts": {
+    "build": "prisma generate && next build",
+    "db:migrate": "prisma migrate deploy",
+    "db:push": "prisma db push",
+    "db:seed": "tsx prisma/seed.ts",
+    "dev": "next dev",
+    "import:legacy": "tsx scripts/import-legacy.ts",
+    "lint": "eslint .",
+    "postinstall": "prisma generate",
+    "start": "next start -p ${PORT:-3000}",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "version": "1.0.0"
+}

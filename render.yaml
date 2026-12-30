@@ -1,0 +1,43 @@
+# Render Blueprint for Trackflix.
+# Docs: https://render.com/docs/blueprint-spec
+# Deploy: Render Dashboard > New > Blueprint > connect this repo.
+services:
+  - type: web
+    name: trackflix
+    runtime: node
+    plan: starter
+    region: oregon
+    buildCommand: npm install && npx prisma generate && npm run build
+    # Apply migrations and (idempotently) seed the shared catalog on boot,
+    # then start Next.js on Render's $PORT.
+    startCommand: npx prisma migrate deploy && npm run db:seed && npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: AUTH_URL
+        value: https://trackflix.onrender.com
+      - key: NEXTAUTH_URL
+        value: https://trackflix.onrender.com
+      - key: AUTH_TRUST_HOST
+        value: "true"
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: trackflix-db
+          property: connectionString
+
+databases:
+  - name: trackflix-db
+    databaseName: trackflix
+    user: trackflix
+    region: oregon
+    plan: basic-256mb
