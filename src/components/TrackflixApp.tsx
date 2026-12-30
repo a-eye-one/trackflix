@@ -190,6 +190,7 @@ function SeriesCard({
           target="_blank"
           rel="noopener noreferrer"
           tabIndex={tab}
+          aria-label={`Watch now on ${series.platformLabel}`}
           aria-hidden={!interactive || undefined}
           onClick={(e) => {
             if (!interactive) {
@@ -199,7 +200,7 @@ function SeriesCard({
             onMutate("/api/marks", { seriesId: series.id, action: "watchNow" });
           }}
         >
-          ▶ Watch Now on {series.platformLabel} ↗
+          ▶ Watch Now
         </a>
       </div>
     </div>
@@ -224,8 +225,8 @@ export default function TrackflixApp({
   const [settling, setSettling] = useState(false);
   const [reviewing, setReviewing] = useState<SeriesItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
-  const [chromeHidden, setChromeHidden] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const deckRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{
@@ -277,33 +278,25 @@ export default function TrackflixApp({
     setDragX(0);
   }, [list, platform, query]);
 
-  // Facebook-style chrome: header + bottom bar hide scrolling down,
-  // return scrolling up (or near the top).
-  useEffect(() => {
-    let lastY = window.scrollY;
-    let ticking = false;
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        const y = window.scrollY;
-        const dy = y - lastY;
-        if (y < 70) setChromeHidden(false);
-        else if (dy > 6) setChromeHidden(true);
-        else if (dy < -6) setChromeHidden(false);
-        if (Math.abs(dy) > 6) lastY = y;
-        ticking = false;
-      });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 3200);
     return () => clearTimeout(t);
   }, [toast]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
 
   // Keep index valid if marks shrink the current list.
   useEffect(() => {
@@ -349,33 +342,6 @@ export default function TrackflixApp({
       setState(await postJson(url, body));
     } catch (e) {
       setToast(e instanceof Error ? e.message : "Something went wrong");
-    }
-  }
-
-  async function onRefresh() {
-    if (!state.isAdmin) {
-      setToast(
-        state.lastRefreshedAt
-          ? `Catalog last refreshed ${new Date(state.lastRefreshedAt).toLocaleDateString()}`
-          : "Catalog refresh is admin-only",
-      );
-      return;
-    }
-    setRefreshing(true);
-    try {
-      const res = await fetch("/api/admin/refresh", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error ?? "Refresh failed");
-      if (data.state) setState(data.state);
-      setToast(data.note ?? "Catalog refreshed");
-    } catch (e) {
-      setToast(e instanceof Error ? e.message : "Refresh failed");
-    } finally {
-      setRefreshing(false);
     }
   }
 
@@ -456,33 +422,7 @@ export default function TrackflixApp({
 
   return (
     <main className="shell">
-      <div className="user-chip">
-        <button
-          className="reset-btn top-reset"
-          onClick={() => {
-            if (
-              window.confirm(
-                "Clear all your marks and start over? Your reviews are kept.",
-              )
-            ) {
-              mutate("/api/reset", {});
-            }
-          }}
-        >
-          Clear marks
-        </button>
-        <span className="user-spacer" />
-        {state.user.image && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={state.user.image} alt="" referrerPolicy="no-referrer" />
-        )}
-        <span className="user-email">{state.user.email}</span>
-        <form action={signOutAction}>
-          <button type="submit">Sign out</button>
-        </form>
-      </div>
-
-      <div className={`chrome${chromeHidden ? " hidden" : ""}`}>
+      <div className="chrome">
       <header className="header">
         <div className="brand">
           <span className="logo-tile">
@@ -496,21 +436,43 @@ export default function TrackflixApp({
             <span className="tagline">THE BEST SERIES, CHECKED OFF</span>
           </span>
         </div>
-        <button
-          className="refresh-pill"
-          onClick={onRefresh}
-          disabled={refreshing}
-          title={
-            state.lastRefreshedAt
-              ? `Last refreshed ${new Date(state.lastRefreshedAt).toLocaleString()}`
-              : undefined
-          }
-        >
-          <svg viewBox="0 0 24 24" aria-hidden className={refreshing ? "spin" : ""}>
-            <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          {refreshing ? "Refreshing…" : "Refresh"}
-        </button>
+        <div className="avatar-wrap" ref={menuRef}>
+          <button
+            className="avatar-btn"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-label="Account menu"
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            {state.user.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={state.user.image} alt="" referrerPolicy="no-referrer" />
+            ) : (
+              <span className="avatar-fallback">{(state.user.name ?? state.user.email).charAt(0).toUpperCase()}</span>
+            )}
+          </button>
+          {menuOpen && (
+            <div className="avatar-menu" role="menu">
+              {state.user.name && <p className="menu-name">{state.user.name}</p>}
+              <p className="menu-email">{state.user.email}</p>
+              <button
+                className="menu-item"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  if (window.confirm("Clear all your marks and start over? Your reviews are kept.")) {
+                    mutate("/api/reset", {});
+                  }
+                }}
+              >
+                Clear all marks
+              </button>
+              <form action={signOutAction}>
+                <button className="menu-item signout" type="submit" role="menuitem">Sign out</button>
+              </form>
+            </div>
+          )}
+        </div>
       </header>
 
       <input
@@ -589,7 +551,7 @@ export default function TrackflixApp({
                   data-peek={isCurrent ? undefined : offset}
                   aria-hidden={!isCurrent || undefined}
                   style={{
-                    transform: `translateX(calc(-50% + ${offset} * (var(--card-w) + var(--card-gap)) + ${dragX}px)) scale(${isCurrent ? 1 : 0.985})`,
+                    transform: `translateX(calc(-50% + ${offset} * (var(--card-w) + var(--card-gap)) + ${dragX}px)) translateY(-50%) scale(${isCurrent ? 1 : 0.985})`,
                     transition: dragging
                       ? "none"
                       : "transform 380ms cubic-bezier(.22,.9,.28,1), opacity 380ms ease",
@@ -619,7 +581,7 @@ export default function TrackflixApp({
         </div>
       )}
 
-      <nav className={`bottom-nav${chromeHidden ? " hidden" : ""}`} aria-label="Series lists">
+      <nav className="bottom-nav" aria-label="Series lists">
         {LISTS.map((l) => (
           <button
             key={l.key}
