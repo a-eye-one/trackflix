@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import Brand from "@/components/Brand";
 import { ALL_SERVICES, DEFAULT_SETTINGS, type CatalogSettings } from "@/lib/catalog-settings";
 const LABELS:Record<string,string>={netflix:"Netflix",prime:"Prime Video",max:"HBO Max",apple:"Apple TV+",disney:"Disney+",starz:"Starz"};
 export default function AdminSettings({email}:{email:string}){
@@ -29,10 +30,7 @@ export default function AdminSettings({email}:{email:string}){
       </span></label>);
   return <main className="admin-shell">
     <header className="admin-head">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="logo-img" src="/trackflix-icon.png?v=space2" alt="" aria-hidden/>
-      <div><h1 className="logo">TRACK<span className="flix">FLIX</span> ADMIN</h1>
-      <span className="tagline">SERIES ADDITION CRITERIA</span></div>
+      <Brand suffix="ADMIN" tagline="SERIES ADDITION CRITERIA"/>
       <Link className="admin-back" href="/">← Back to app</Link>
     </header>
     <p className="admin-sub">Signed in as {email}. A series must clear the required number of rating signals to be added by refresh.</p>

@@ -17,6 +17,7 @@ import {
   type SeriesItem,
 } from "@/lib/logic";
 import type { TrackflixState } from "@/lib/state";
+import Brand from "@/components/Brand";
 
 async function postJson(url: string, body: unknown): Promise<TrackflixState> {
   const res = await fetch(url, {
@@ -601,16 +602,7 @@ export default function TrackflixApp({
         aria-hidden={!barsVisible || undefined}
         inert={!barsVisible}
       >
-        <div className="brand">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="logo-img" src="/trackflix-icon.png?v=space2" alt="" aria-hidden />
-          <span className="brand-text">
-            <h1 className="logo">
-              TRACK<span className="flix">FLIX</span>
-            </h1>
-            <span className="tagline">THE BEST SERIES, CHECKED OFF</span>
-          </span>
-        </div>
+        <Brand />
         <div className="avatar-wrap" ref={menuRef}>
           <button
             className="avatar-btn"
@@ -630,18 +622,6 @@ export default function TrackflixApp({
             <div className="avatar-menu" role="menu">
               {state.user.name && <p className="menu-name">{state.user.name}</p>}
               <p className="menu-email">{state.user.email}</p>
-              <button
-                className="menu-item"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false);
-                  if (window.confirm("Clear all your marks and start over? Your reviews are kept.")) {
-                    mutate("/api/reset", {});
-                  }
-                }}
-              >
-                Clear all marks
-              </button>
               {state.isAdmin && (
                 <a className="menu-item menu-link" role="menuitem" href="/admin">Admin</a>
               )}
