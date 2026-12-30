@@ -414,7 +414,7 @@ export default function TrackflixApp({
     const dy = e.clientY - d.startY;
     if (!d.moved && Math.abs(dx) < 6) return;
     if (!d.moved && Math.abs(dy) > Math.abs(dx)) {
-      // Vertical intent: nothing scrolls (layout fits); cancel the drag.
+      // Vertical intent: hand the gesture to the browser (pull-to-refresh); cancel the drag.
       try { deckRef.current?.releasePointerCapture(d.pointerId); } catch { /* noop */ }
       drag.current = null;
       return;
