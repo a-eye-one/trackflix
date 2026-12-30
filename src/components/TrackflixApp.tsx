@@ -357,6 +357,8 @@ export default function TrackflixApp({
     const el = e.currentTarget;
     const y = el.scrollTop;
     const maxY = el.scrollHeight - el.clientHeight;
+    // Layout always fits the viewport: no scrollable overflow, bars stay visible.
+    if (maxY <= 0) return;
     const tr = scrollTracker.current;
     const delta = y - tr.lastY;
     tr.lastY = y;
@@ -412,7 +414,7 @@ export default function TrackflixApp({
     const dy = e.clientY - d.startY;
     if (!d.moved && Math.abs(dx) < 6) return;
     if (!d.moved && Math.abs(dy) > Math.abs(dx)) {
-      // Vertical scroll intent — let deck-scroll scroll (touch-action: pan-y).
+      // Vertical intent: nothing scrolls (layout fits); cancel the drag.
       try { deckRef.current?.releasePointerCapture(d.pointerId); } catch { /* noop */ }
       drag.current = null;
       return;
@@ -612,7 +614,6 @@ export default function TrackflixApp({
             })}
           </div>
 
-          <div className="deck-runway" aria-hidden />
           </div>
         </>
       ) : (
@@ -622,7 +623,6 @@ export default function TrackflixApp({
           <br />
           Try another list, platform, or search.
         </div>
-        <div className="deck-runway" aria-hidden />
         </div>
       )}
 
