@@ -622,18 +622,6 @@ export default function TrackflixApp({
             <div className="avatar-menu" role="menu">
               {state.user.name && <p className="menu-name">{state.user.name}</p>}
               <p className="menu-email">{state.user.email}</p>
-              <button
-                className="menu-item"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false);
-                  if (window.confirm("Clear all your marks and start over? Your reviews are kept.")) {
-                    mutate("/api/reset", {});
-                  }
-                }}
-              >
-                Clear all marks
-              </button>
               {state.isAdmin && (
                 <a className="menu-item menu-link" role="menuitem" href="/admin">Admin</a>
               )}
