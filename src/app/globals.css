@@ -148,7 +148,7 @@ img { -webkit-user-drag: none; user-select: none; }
 /* ---------- search + platforms ---------- */
 .search {
   width: 100%; margin-top: 16px;
-  border: 1px solid var(--border); border-radius: 999px;
+  border: 1px solid var(--border); border-radius: 15px;
   padding: 14px 21px; font-size: 15px; background: var(--card);
   outline: none; color: var(--ink);
   box-shadow: 0 2px 10px rgba(0,0,0,.04);
@@ -170,7 +170,19 @@ img { -webkit-user-drag: none; user-select: none; }
   border-radius: 999px; padding: 7px 15px;
   font-size: 13px; font-weight: 600; color: var(--muted);
 }
+/* All stays ink; a selected service takes its brand color, matching
+   the card provider badges (.badge.<service>) exactly. */
 .platform-pill.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.platform-pill.netflix.active { background: #e50914; border-color: #e50914; color: #fff; }
+.platform-pill.prime.active { background: #00a8e1; border-color: #00a8e1; color: #fff; }
+.platform-pill.max.active { background: #002be7; border-color: #002be7; color: #fff; }
+.platform-pill.apple.active { background: #111111; border-color: #111111; color: #fff; }
+.platform-pill.disney.active { background: #113ccf; border-color: #113ccf; color: #fff; }
+.platform-pill.starz.active { background: #111111; border-color: #111111; color: #fff; }
+@media (prefers-color-scheme: dark) {
+  /* Near-black Apple/Starz need an edge against the dark background. */
+  .platform-pill.apple.active, .platform-pill.starz.active { border-color: #4a4a55; }
+}
 
 /* ---------- counter row ---------- */
 .counter-row {
@@ -885,3 +897,200 @@ html, body {
 /* chip rows scroll sideways internally; a vertical pull on them
    chains to the page so pull-to-refresh still triggers */
 .platforms, .season-pills { overscroll-behavior-y: auto; }
+
+/* ---------- custom pull-to-refresh (standalone PWA only) ---------- */
+.shell.ptr-enabled { touch-action: none; }
+.shell.ptr-enabled .platforms, .shell.ptr-enabled .season-pills { touch-action: pan-x pan-y; }
+.ptr-indicator {
+  position: absolute; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 50%;
+  width: 34px; height: 34px; margin-left: -17px; z-index: 130;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--card); border: 1px solid var(--border);
+  box-shadow: 0 4px 14px rgba(0,0,0,.14); pointer-events: none;
+  color: var(--dim);
+}
+.ptr-indicator svg { width: 18px; height: 18px; }
+.ptr-indicator.ready { color: var(--accent); }
+.ptr-indicator.spinning svg { animation: ptr-spin .7s linear infinite; }
+@keyframes ptr-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ptr-indicator.spinning svg { animation-duration: 1.6s; }
+}
+
+/* ---------- card look: original Space screenshot (dark) ----------
+   Same palette tokens light/dark; provider colors from screenshot:
+   Max is purple, Watched solid green, gold review, red Watch Now. */
+:root {
+  --provider-netflix: #e50914;
+  --provider-prime: #00a8e1;
+  --provider-max: #7c5cff;
+  --provider-apple: #111111;
+  --provider-disney: #113ccf;
+  --provider-starz: #111111;
+  --watched-solid: #3f9e4d;
+  --watched-solid-text: #ffffff;
+  --watch-red: #c81e1e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --watched-solid: #57b660;
+    --watched-solid-text: #10140f;
+    --watch-red: #d22f27;
+  }
+}
+.badge.netflix, .platform-pill.netflix.active { background: var(--provider-netflix); border-color: var(--provider-netflix); }
+.badge.prime, .platform-pill.prime.active { background: var(--provider-prime); border-color: var(--provider-prime); }
+.badge.max, .platform-pill.max.active { background: var(--provider-max); border-color: var(--provider-max); }
+.badge.apple, .platform-pill.apple.active { background: var(--provider-apple); border-color: var(--provider-apple); }
+.badge.disney, .platform-pill.disney.active { background: var(--provider-disney); border-color: var(--provider-disney); }
+.badge.starz, .platform-pill.starz.active { background: var(--provider-starz); border-color: var(--provider-starz); }
+@media (prefers-color-scheme: dark) {
+  .badge.apple, .badge.starz { border: 1px solid #4a4a55; }
+}
+
+.search { border-radius: 17px; }
+.platform-pill { padding: 8px 15px; font-size: 13.5px; font-weight: 600; color: var(--text); background: var(--surface); }
+.platform-pill.active { color: var(--bg); }
+.arrow { width: 46px; height: 46px; background: var(--surface); }
+
+.card {
+  border-radius: 28px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.card-inner { padding: 24px 24px 22px; }
+.card h2 { font-size: 33px; font-weight: 800; line-height: 1.16; letter-spacing: -.3px; }
+.badges { flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px; }
+.badge {
+  border-radius: 999px; padding: 6px 12px;
+  font-size: 11px; font-weight: 800; letter-spacing: .06em;
+}
+.badge.platform { margin-top: 6px; padding: 7px 14px; }
+.badge.progress { background: var(--watched-soft-bg); color: var(--watched-soft-text); }
+.meta { margin-top: 14px; font-size: 13.5px; }
+.why { font-size: 14px; line-height: 1.55; -webkit-line-clamp: 4; }
+/* screenshot card with a review shows no meta/why crowding:
+   compress them so review + controls keep the screenshot proportions */
+.card-inner.has-review .meta { margin-top: 10px; font-size: 12.5px; }
+.card-inner.has-review .why { -webkit-line-clamp: 2; font-size: 13px; }
+
+.review-strip {
+  margin-top: 18px; background: var(--surface2);
+  border-radius: 16px; padding: 16px 18px;
+}
+.review-strip .stars { font-size: 17px; letter-spacing: 2px; color: #f0a832; }
+.review-strip .stars .off { color: var(--dim); opacity: .45; }
+.review-strip .review-score { font-size: 16px; font-weight: 800; margin-left: 6px; }
+.review-strip .review-label {
+  margin-top: 10px; font-size: 11px; font-weight: 800;
+  letter-spacing: .12em; color: var(--dim);
+}
+.review-strip .comment { margin-top: 8px; font-size: 16px; }
+
+.actions { gap: 12px; margin-top: 20px; }
+.toggle-btn {
+  height: 52px; border-radius: 999px; padding: 0 14px;
+  font-size: 15px; font-weight: 700;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  overflow: hidden; text-overflow: ellipsis;
+}
+.toggle-btn.watched { flex: 0 1 42%; }
+.toggle-btn.disliked { flex: 1 1 auto; }
+.toggle-btn.watched.active {
+  background: var(--watched-solid); border-color: var(--watched-solid);
+  color: var(--watched-solid-text);
+}
+.toggle-btn.disliked.active { background: var(--disliked); border-color: var(--disliked); color: #fff; }
+
+.season-row { margin-top: 18px; }
+.season-label { font-size: 14.5px; font-weight: 500; color: var(--dim); }
+.season-label strong { color: var(--text); font-weight: 700; }
+.season-pills { gap: 10px; margin-top: 12px; }
+.season-pill {
+  height: 46px; padding: 0 18px; border-radius: 999px;
+  font-size: 14.5px; font-weight: 700;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text);
+}
+.season-pill.done {
+  background: var(--watched-soft-bg); border-color: var(--watched-soft-bg);
+  color: var(--watched-soft-text);
+}
+.season-pill.active {
+  background: var(--watched-solid); border-color: var(--watched-solid);
+  color: var(--watched-solid-text);
+}
+
+.card-bottom { gap: 12px; margin-top: 20px; }
+.review-btn {
+  flex: 0 0 31%; height: 54px; border-radius: 999px;
+  font-size: 16px; font-weight: 800;
+}
+.watch-btn {
+  height: 54px; border-radius: 999px; padding: 0 16px;
+  background: var(--watch-red); font-size: 15.5px; font-weight: 800;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; gap: 6px;
+}
+.watch-btn:hover { background: var(--watch-red); filter: brightness(1.07); }
+
+/* bottom bar: screenshot icons + count badges, active red on dark-red
+   pill (thin bar kept) */
+.bottom-nav { border-radius: 999px; padding: 4px 6px; }
+.bottom-nav button { border-radius: 999px; }
+.bottom-nav button.active { background: var(--disliked-soft-bg); color: var(--accent); }
+.bottom-nav .count { background: var(--surface2); color: var(--dim); }
+.bottom-nav button.active .count { background: var(--watch-red); color: #fff; }
+
+/* phones: screenshot proportions, still always fits (card flexes,
+   description compresses first) */
+@media (max-width: 640px) {
+  .card { border-radius: 26px; }
+  .card-inner { padding: 20px 20px 18px; }
+  .card h2 { font-size: 29px; }
+  .platform-pill { padding: 7px 13px; font-size: 13px; }
+  .arrow { width: 42px; height: 42px; }
+  .review-strip { margin-top: 14px; padding: 13px 15px; }
+  .actions, .card-bottom { margin-top: 15px; gap: 10px; }
+  .toggle-btn { height: 48px; font-size: 14px; }
+  .season-row { margin-top: 14px; }
+  .season-pill { height: 42px; padding: 0 15px; font-size: 13.5px; }
+  .review-btn, .watch-btn { height: 50px; }
+  .watch-btn { font-size: 14.5px; }
+  .card-inner.has-review .why { -webkit-line-clamp: 1; }
+}
+/* short phones: shrink card internals, never scroll */
+@media (max-height: 700px) {
+  .card-inner { padding: 15px 17px 13px; }
+  .card h2 { font-size: 22px; }
+  .badges { margin-top: 8px; gap: 6px; }
+  .badge { padding: 4px 10px; font-size: 10px; }
+  .meta { margin-top: 8px; }
+  .card-inner.has-review .why { display: none; }
+  .review-strip { margin-top: 10px; padding: 10px 13px; border-radius: 14px; }
+  .review-strip .stars { font-size: 14px; }
+  .review-strip .review-label { margin-top: 6px; }
+  .review-strip .comment { margin-top: 5px; font-size: 14px; }
+  .actions, .card-bottom { margin-top: 11px; gap: 8px; }
+  .toggle-btn { height: 42px; font-size: 13px; }
+  .season-row { margin-top: 10px; }
+  .season-label { font-size: 12.5px; }
+  .season-pills { margin-top: 7px; gap: 7px; }
+  .season-pill { height: 36px; padding: 0 13px; font-size: 12.5px; }
+  .review-btn, .watch-btn { height: 44px; font-size: 13.5px; }
+  .arrow { width: 34px; height: 34px; }
+}
+@media (max-height: 560px) {
+  .card h2 { font-size: 19px; }
+  .toggle-btn { height: 38px; }
+  .review-btn, .watch-btn { height: 40px; }
+  .season-pill { height: 32px; }
+}
+
+/* bottom bar even lower (screenshot): 4px + safe-area, svh shell
+   keeps it clear of Safari's search bar; spacer keeps 20px card gap
+   (4 offset + ~48 pill + 20 gap = 72; 16px gap short phones = 68) */
+.bottom-nav { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+.bottom-spacer { height: calc(72px + env(safe-area-inset-bottom, 0px)); }
+.toast { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+@media (max-height: 700px) {
+  .bottom-spacer { height: calc(68px + env(safe-area-inset-bottom, 0px)); }
+}
