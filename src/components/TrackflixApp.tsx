@@ -7,7 +7,6 @@ import {
   inList,
   listCounts,
   matchesSearch,
-  statusBadge,
   watchUrl,
   type ListKey,
   type SeriesItem,
@@ -35,6 +34,178 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
+const LIST_ICONS: Record<ListKey, React.ReactNode> = {
+  toWatch: (
+    <svg viewBox="0 0 24 24" aria-hidden><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+  ),
+  all: (
+    <svg viewBox="0 0 24 24" aria-hidden><g fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></g></svg>
+  ),
+  watching: (
+    <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M10 8.5v7l6-3.5z" fill="currentColor" /></svg>
+  ),
+  watched: (
+    <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="m8 12.5 2.7 2.7L16.5 9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  ),
+  disliked: (
+    <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" /><circle cx="8.8" cy="10" r="1.15" fill="currentColor" /><circle cx="15.2" cy="10" r="1.15" fill="currentColor" /><path d="M8.2 16.4c1-1.5 2.3-2.2 3.8-2.2s2.8.7 3.8 2.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+  ),
+};
+
+function SeriesCard({
+  series,
+  badgeYear,
+  interactive,
+  onMutate,
+  onReview,
+}: {
+  series: SeriesItem;
+  badgeYear: number;
+  interactive: boolean;
+  onMutate: (url: string, body: unknown) => void;
+  onReview: (s: SeriesItem) => void;
+}) {
+  const through = series.watchedThroughSeason ?? 0;
+  const partial = through > 0 && through < series.seasonCount;
+  const tab = interactive ? undefined : -1;
+  return (
+    <div className="card-inner">
+      <div className="card-top">
+        <h2>{series.title}</h2>
+        <span className={`badge platform ${series.platform}`}>{series.platformLabel}</span>
+      </div>
+      {(partial || series.newSeason || series.status === "disliked" || series.status === "watching") && (
+        <div className="badges">
+          {series.status === "disliked" && (
+            <span className="badge disliked">✕ STARTED, DID NOT LIKE</span>
+          )}
+          {series.status === "watching" && (
+            <span className="badge watching">▶ WATCHING</span>
+          )}
+          {partial && (
+            <span className="badge progress">
+              WATCHED THROUGH S{through} · S{through + 1} TO WATCH
+            </span>
+          )}
+          {series.newSeason && (
+            <span className="badge new">★ NEW IN {badgeYear}</span>
+          )}
+        </div>
+      )}
+      <p className="meta">
+        {series.genre} · {series.years} · {series.seasonsLabel}
+        {series.newSeasonLabel && (
+          <>
+            {" · "}
+            <span className="new-season">{series.newSeasonLabel}</span>
+          </>
+        )}
+      </p>
+      <p className="why">{series.why}</p>
+
+      {series.review && (series.review.rating !== null || series.review.comment) && (
+        <div className="review-strip">
+          {series.review.rating !== null && (
+            <div className="review-strip-row">
+              <Stars rating={series.review.rating} />
+              <span className="review-score">{series.review.rating}/10</span>
+              <span className="review-label">YOUR REVIEW</span>
+            </div>
+          )}
+          {series.review.comment && (
+            <p className="comment">“{series.review.comment}”</p>
+          )}
+        </div>
+      )}
+
+      <div className="card-spacer" />
+
+      <div className="actions">
+        <button
+          className={`toggle-btn watched${series.status === "watched" ? " active" : ""}`}
+          aria-pressed={series.status === "watched"}
+          disabled={!interactive}
+          tabIndex={tab}
+          onClick={() =>
+            onMutate("/api/marks", { seriesId: series.id, action: "toggleWatched" })
+          }
+        >
+          ✓ Watched
+        </button>
+        <button
+          className={`toggle-btn disliked${series.status === "disliked" ? " active" : ""}`}
+          aria-pressed={series.status === "disliked"}
+          disabled={!interactive}
+          tabIndex={tab}
+          onClick={() =>
+            onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })
+          }
+        >
+          ✕ Started, did not like
+        </button>
+      </div>
+
+      <div className="season-row">
+        <span className="season-label">
+          Watched through
+          {series.watchedThroughSeason
+            ? ` Season ${series.watchedThroughSeason} of ${series.seasonCount}`
+            : ""}
+        </span>
+        <div className="season-pills">
+          {Array.from({ length: series.seasonCount }, (_, i) => i + 1).map((n) => (
+            <button
+              key={n}
+              className={`season-pill${series.watchedThroughSeason === n ? " active" : ""}`}
+              aria-pressed={series.watchedThroughSeason === n}
+              disabled={!interactive}
+              tabIndex={tab}
+              onClick={() =>
+                onMutate("/api/marks", {
+                  seriesId: series.id,
+                  action: "setSeason",
+                  season: series.watchedThroughSeason === n ? null : n,
+                })
+              }
+            >
+              S{n}
+              {n === series.seasonCount ? " · All" : ""}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="card-bottom">
+        <button
+          className="review-btn"
+          disabled={!interactive}
+          tabIndex={tab}
+          onClick={() => onReview(series)}
+        >
+          ★ {series.review?.rating ? `${series.review.rating}/10` : "Review"}
+        </button>
+        <a
+          className="watch-btn"
+          href={watchUrl(series)}
+          target="_blank"
+          rel="noopener noreferrer"
+          tabIndex={tab}
+          aria-hidden={!interactive || undefined}
+          onClick={(e) => {
+            if (!interactive) {
+              e.preventDefault();
+              return;
+            }
+            onMutate("/api/marks", { seriesId: series.id, action: "watchNow" });
+          }}
+        >
+          ▶ Watch Now on {series.platformLabel} ↗
+        </a>
+      </div>
+    </div>
+  );
+}
+
 export default function TrackflixApp({
   initialState,
   signOutAction,
@@ -47,21 +218,52 @@ export default function TrackflixApp({
   const [platform, setPlatform] = useState("all");
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
+  const [displayIndex, setDisplayIndex] = useState(0);
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [settling, setSettling] = useState(false);
   const [reviewing, setReviewing] = useState<SeriesItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const touchX = useRef<number | null>(null);
+  const [chromeHidden, setChromeHidden] = useState(false);
+
+  const deckRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastT: number;
+    velocity: number;
+    moved: boolean;
+    peekDir: number;
+  } | null>(null);
+  const suppressClick = useRef(false);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const counts = useMemo(() => listCounts(state.series), [state.series]);
 
   const visible = useMemo(
     () =>
-      state.series.filter(
-        (s) =>
-          inList(s, list) &&
-          (platform === "all" || s.platform === platform) &&
-          matchesSearch(s, query),
-      ),
+      state.series
+        .filter(
+          (s) =>
+            inList(s, list) &&
+            (platform === "all" || s.platform === platform) &&
+            matchesSearch(s, query),
+        )
+        // Ordered by the user's own review rating, highest first;
+        // unrated shows after, keeping catalog order within each group.
+        .map((s, i) => ({ s, i }))
+        .sort((a, b) => {
+          const ra = a.s.review?.rating ?? null;
+          const rb = b.s.review?.rating ?? null;
+          if (ra !== null && rb !== null) return rb - ra || a.i - b.i;
+          if (ra !== null) return -1;
+          if (rb !== null) return 1;
+          return a.i - b.i;
+        })
+        .map(({ s }) => s),
     [state.series, list, platform, query],
   );
 
@@ -69,18 +271,63 @@ export default function TrackflixApp({
   const current: SeriesItem | undefined = visible[clampedIndex];
   const listLabel = LISTS.find((l) => l.key === list)?.label ?? "";
 
-  useEffect(() => setIndex(0), [list, platform, query]);
+  useEffect(() => {
+    setIndex(0);
+    setDisplayIndex(0);
+    setDragX(0);
+  }, [list, platform, query]);
+
+  // Facebook-style chrome: header + bottom bar hide scrolling down,
+  // return scrolling up (or near the top).
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        const dy = y - lastY;
+        if (y < 70) setChromeHidden(false);
+        else if (dy > 6) setChromeHidden(true);
+        else if (dy < -6) setChromeHidden(false);
+        if (Math.abs(dy) > 6) lastY = y;
+        ticking = false;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 3200);
     return () => clearTimeout(t);
   }, [toast]);
 
+  // Keep index valid if marks shrink the current list.
+  useEffect(() => {
+    if (index > Math.max(0, visible.length - 1)) {
+      setIndex(Math.max(0, visible.length - 1));
+      setDisplayIndex(Math.max(0, visible.length - 1));
+    }
+  }, [visible.length, index]);
+
   const go = useCallback(
     (delta: number) => {
-      setIndex((i) =>
-        Math.min(Math.max(0, i + delta), Math.max(0, visible.length - 1)),
-      );
+      setIndex((i) => {
+        const next = Math.min(Math.max(0, i + delta), Math.max(0, visible.length - 1));
+        if (next !== i) {
+          setSettling(true);
+          if (settleTimer.current) clearTimeout(settleTimer.current);
+          settleTimer.current = setTimeout(() => {
+            setDisplayIndex(next);
+            setSettling(false);
+          }, 380);
+        }
+        return next;
+      });
+      setDragX(0);
     },
     [visible.length],
   );
@@ -88,6 +335,8 @@ export default function TrackflixApp({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (reviewing) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
       if (e.key === "ArrowRight") go(1);
       if (e.key === "ArrowLeft") go(-1);
     };
@@ -130,26 +379,123 @@ export default function TrackflixApp({
     }
   }
 
-  const badge = current ? statusBadge(current, state.badgeYear) : null;
+  /* ---------- swipe / drag ---------- */
+  function cardWidth() {
+    const el = deckRef.current?.querySelector<HTMLElement>(".card.current");
+    return el?.offsetWidth ?? 486;
+  }
+
+  function onPointerDown(e: React.PointerEvent) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const peekEl = (e.target as HTMLElement).closest<HTMLElement>("[data-peek]");
+    drag.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastT: performance.now(),
+      velocity: 0,
+      moved: false,
+      peekDir: peekEl ? Number(peekEl.dataset.peek) : 0,
+    };
+    deckRef.current?.setPointerCapture(e.pointerId);
+  }
+
+  function onPointerMove(e: React.PointerEvent) {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.pointerId) return;
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (!d.moved && Math.abs(dx) < 6) return;
+    if (!d.moved && Math.abs(dy) > Math.abs(dx)) {
+      // Vertical scroll intent — let the page scroll (touch-action: pan-y).
+      drag.current = null;
+      return;
+    }
+    d.moved = true;
+    setDragging(true);
+    const now = performance.now();
+    const dt = Math.max(1, now - d.lastT);
+    d.velocity = (e.clientX - d.lastX) / dt;
+    d.lastX = e.clientX;
+    d.lastT = now;
+    // Rubber-band at the ends; no wrap.
+    const atStart = clampedIndex === 0 && dx > 0;
+    const atEnd = clampedIndex >= visible.length - 1 && dx < 0;
+    setDragX(atStart || atEnd ? dx * 0.35 : dx);
+  }
+
+  function endDrag(e: React.PointerEvent, cancelled = false) {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.pointerId) return;
+    drag.current = null;
+    setDragging(false);
+    const dx = e.clientX - d.startX;
+    if (!d.moved) {
+      setDragX(0);
+      if (!cancelled && d.peekDir !== 0) go(d.peekDir);
+      return;
+    }
+    suppressClick.current = true;
+    setTimeout(() => (suppressClick.current = false), 80);
+    const threshold = Math.min(96, cardWidth() * 0.22);
+    const flick = Math.abs(d.velocity) > 0.45 && Math.abs(dx) > 24;
+    if (!cancelled && (dx <= -threshold || (flick && d.velocity < 0))) go(1);
+    else if (!cancelled && (dx >= threshold || (flick && d.velocity > 0))) go(-1);
+    else {
+      setSettling(true);
+      setDragX(0);
+      if (settleTimer.current) clearTimeout(settleTimer.current);
+      settleTimer.current = setTimeout(() => setSettling(false), 380);
+    }
+  }
+
+  const windowed = [clampedIndex - 1, clampedIndex, clampedIndex + 1].filter(
+    (i) => i >= 0 && i < visible.length,
+  );
 
   return (
     <main className="shell">
+      <div className="user-chip">
+        <button
+          className="reset-btn top-reset"
+          onClick={() => {
+            if (
+              window.confirm(
+                "Clear all your marks and start over? Your reviews are kept.",
+              )
+            ) {
+              mutate("/api/reset", {});
+            }
+          }}
+        >
+          Clear marks
+        </button>
+        <span className="user-spacer" />
+        {state.user.image && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={state.user.image} alt="" referrerPolicy="no-referrer" />
+        )}
+        <span className="user-email">{state.user.email}</span>
+        <form action={signOutAction}>
+          <button type="submit">Sign out</button>
+        </form>
+      </div>
+
+      <div className={`chrome${chromeHidden ? " hidden" : ""}`}>
       <header className="header">
-        <div className="user-chip">
-          {state.user.image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={state.user.image} alt="" referrerPolicy="no-referrer" />
-          )}
-          <span className="user-email">{state.user.email}</span>
-          <form action={signOutAction}>
-            <button type="submit">Sign out</button>
-          </form>
+        <div className="brand">
+          <span className="logo-tile">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/trackflix-icon.png" alt="" aria-hidden />
+          </span>
+          <span className="brand-text">
+            <h1 className="logo">
+              TRACK<span className="flix">FLIX</span>
+            </h1>
+            <span className="tagline">THE BEST SERIES, CHECKED OFF</span>
+          </span>
         </div>
-        <img className="logo-icon" src="/trackflix-icon.png" alt="" aria-hidden />
-        <h1 className="logo">
-          TRACK<span className="flix">FLIX</span>
-        </h1>
-        <p className="tagline">THE BEST SERIES, CHECKED OFF</p>
         <button
           className="refresh-pill"
           onClick={onRefresh}
@@ -160,7 +506,10 @@ export default function TrackflixApp({
               : undefined
           }
         >
-          {refreshing ? "Refreshing…" : "↻ Refresh"}
+          <svg viewBox="0 0 24 24" aria-hidden className={refreshing ? "spin" : ""}>
+            <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {refreshing ? "Refreshing…" : "Refresh"}
         </button>
       </header>
 
@@ -186,199 +535,91 @@ export default function TrackflixApp({
           </button>
         ))}
       </div>
+      </div>
 
       {current ? (
         <>
-          <p className="position">
-            {clampedIndex + 1} of {visible.length} · {listLabel} · swipe
-          </p>
-          <div className="carousel">
-            {clampedIndex > 0 && <div className="peek left" aria-hidden />}
-            {clampedIndex < visible.length - 1 && (
-              <div className="peek right" aria-hidden />
-            )}
+          <div className="counter-row">
             <button
               className="arrow prev"
               onClick={() => go(-1)}
               disabled={clampedIndex === 0}
               aria-label="Previous series"
             >
-              ‹
+              <svg viewBox="0 0 24 24" aria-hidden><path d="m14.5 5-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
-            <article
-              className="card"
-              onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
-              onTouchEnd={(e) => {
-                if (touchX.current === null) return;
-                const dx = e.changedTouches[0].clientX - touchX.current;
-                if (dx <= -48) go(1);
-                else if (dx >= 48) go(-1);
-                touchX.current = null;
-              }}
-              onPointerDown={(e) => {
-                if (e.pointerType === "mouse") touchX.current = e.clientX;
-              }}
-              onPointerUp={(e) => {
-                if (e.pointerType !== "mouse" || touchX.current === null) return;
-                const dx = e.clientX - touchX.current;
-                if (dx <= -64) go(1);
-                else if (dx >= 64) go(-1);
-                touchX.current = null;
-              }}
-            >
-              <h2>{current.title}</h2>
-              <div className="badges">
-                <span className={`badge ${current.platform}`}>
-                  {current.platformLabel}
-                </span>
-                {badge && (
-                  <span className={`badge ${badge.kind}`}>{badge.text}</span>
-                )}
-              </div>
-              <p className="meta">
-                {current.genre} · {current.years} · {current.seasonsLabel}
-                {current.newSeasonLabel && (
-                  <>
-                    {" · "}
-                    <span className="new-season">{current.newSeasonLabel}</span>
-                  </>
-                )}
-              </p>
-              <p className="why">{current.why}</p>
-
-              {current.review && (current.review.rating !== null || current.review.comment) && (
-                <div className="review-strip">
-                  {current.review.rating !== null && (
-                    <>
-                      <Stars rating={current.review.rating} />
-                      <span className="review-label">
-                        {current.review.rating}/10 · YOUR REVIEW
-                      </span>
-                    </>
-                  )}
-                  {current.review.comment && (
-                    <p className="comment">“{current.review.comment}”</p>
-                  )}
-                </div>
-              )}
-
-              <div className="actions">
-                <button
-                  className={`toggle-btn watched${current.status === "watched" ? " active" : ""}`}
-                  aria-pressed={current.status === "watched"}
-                  onClick={() =>
-                    mutate("/api/marks", {
-                      seriesId: current.id,
-                      action: "toggleWatched",
-                    })
-                  }
-                >
-                  ✓ Watched
-                </button>
-                <button
-                  className={`toggle-btn disliked${current.status === "disliked" ? " active" : ""}`}
-                  aria-pressed={current.status === "disliked"}
-                  onClick={() =>
-                    mutate("/api/marks", {
-                      seriesId: current.id,
-                      action: "toggleDisliked",
-                    })
-                  }
-                >
-                  ✕ Started, did not like
-                </button>
-              </div>
-
-              <div className="season-row">
-                <span className="season-label">
-                  Watched through
-                  {current.watchedThroughSeason
-                    ? ` Season ${current.watchedThroughSeason} of ${current.seasonCount}`
-                    : ""}
-                </span>
-                <div className="season-pills">
-                  {Array.from({ length: current.seasonCount }, (_, i) => i + 1).map(
-                    (n) => (
-                      <button
-                        key={n}
-                        className={`season-pill${current.watchedThroughSeason === n ? " active" : ""}`}
-                        aria-pressed={current.watchedThroughSeason === n}
-                        onClick={() =>
-                          mutate("/api/marks", {
-                            seriesId: current.id,
-                            action: "setSeason",
-                            season:
-                              current.watchedThroughSeason === n ? null : n,
-                          })
-                        }
-                      >
-                        S{n}
-                        {n === current.seasonCount ? " · All" : ""}
-                      </button>
-                    ),
-                  )}
-                </div>
-              </div>
-
-              <button className="review-btn" onClick={() => setReviewing(current)}>
-                ★{" "}
-                {current.review?.rating
-                  ? `${current.review.rating}/10 — Edit your review`
-                  : "Rate / review"}
-              </button>
-
-              <a
-                className="watch-btn"
-                href={watchUrl(current)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() =>
-                  mutate("/api/marks", {
-                    seriesId: current.id,
-                    action: "watchNow",
-                  })
-                }
-              >
-                ▶ Watch Now on {current.platformLabel} ↗
-              </a>
-            </article>
+            <p className="position" aria-live="polite">
+              <strong>
+                {Math.min(displayIndex, visible.length - 1) + 1} of {visible.length}
+              </strong>
+              <span className="position-rest"> · {listLabel} · swipe</span>
+            </p>
             <button
               className="arrow next"
               onClick={() => go(1)}
               disabled={clampedIndex >= visible.length - 1}
               aria-label="Next series"
             >
-              ›
+              <svg viewBox="0 0 24 24" aria-hidden><path d="m9.5 5 7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
           </div>
+
+          <div
+            className="deck"
+            ref={deckRef}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={(e) => endDrag(e)}
+            onPointerCancel={(e) => endDrag(e, true)}
+            onClickCapture={(e) => {
+              if (suppressClick.current) {
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            }}
+            onDragStart={(e) => e.preventDefault()}
+          >
+            {windowed.map((i) => {
+              const offset = i - clampedIndex;
+              const isCurrent = offset === 0;
+              return (
+                <article
+                  key={visible[i].id}
+                  className={`card${isCurrent ? " current" : " peek-card"}`}
+                  data-peek={isCurrent ? undefined : offset}
+                  aria-hidden={!isCurrent || undefined}
+                  style={{
+                    transform: `translateX(calc(-50% + ${offset} * (var(--card-w) + var(--card-gap)) + ${dragX}px)) scale(${isCurrent ? 1 : 0.985})`,
+                    transition: dragging
+                      ? "none"
+                      : "transform 380ms cubic-bezier(.22,.9,.28,1), opacity 380ms ease",
+                    zIndex: isCurrent ? 2 : 1,
+                    opacity: isCurrent ? 1 : 0.55,
+                  }}
+                >
+                  <SeriesCard
+                    series={visible[i]}
+                    badgeYear={state.badgeYear}
+                    interactive={isCurrent && !settling}
+                    onMutate={mutate}
+                    onReview={setReviewing}
+                  />
+                </article>
+              );
+            })}
+          </div>
+
           <p className="swipe-hint">Swipe the card left or right</p>
         </>
       ) : (
-        <div className="empty" style={{ marginTop: 28 }}>
+        <div className="empty">
           Nothing here{query ? ` matching “${query}”` : ""} in {listLabel}.
           <br />
           Try another list, platform, or search.
         </div>
       )}
 
-      <div className="reset-row">
-        <button
-          className="reset-btn"
-          onClick={() => {
-            if (
-              window.confirm(
-                "Clear all your marks and start over? Your reviews are kept.",
-              )
-            ) {
-              mutate("/api/reset", {});
-            }
-          }}
-        >
-          Clear all marks and start over
-        </button>
-      </div>
-
-      <nav className="bottom-nav" aria-label="Lists">
+      <nav className={`bottom-nav${chromeHidden ? " hidden" : ""}`} aria-label="Series lists">
         {LISTS.map((l) => (
           <button
             key={l.key}
@@ -386,8 +627,11 @@ export default function TrackflixApp({
             aria-pressed={list === l.key}
             onClick={() => setList(l.key)}
           >
-            {l.label}
-            <span className="count">{counts[l.key]}</span>
+            <span className="nav-icon">
+              {LIST_ICONS[l.key]}
+              <span className="count">{counts[l.key]}</span>
+            </span>
+            <span className="nav-label">{l.label}</span>
           </button>
         ))}
       </nav>
