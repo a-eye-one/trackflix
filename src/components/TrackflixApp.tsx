@@ -262,6 +262,7 @@ export default function TrackflixApp({
   const [reviewing, setReviewing] = useState<SeriesItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [barsVisible, setBarsVisible] = useState(true);
   const [standalone, setStandalone] = useState(false);
   const [pullY, setPullY] = useState(0);
@@ -641,6 +642,12 @@ export default function TrackflixApp({
               >
                 Clear all marks
               </button>
+              {state.isAdmin && (
+                <a className="menu-item menu-link" role="menuitem" href="/admin">Admin</a>
+              )}
+              <button className="menu-item" role="menuitem" onClick={() => { setMenuOpen(false); setAboutOpen(true); }}>
+                About
+              </button>
               <form action={signOutAction}>
                 <button className="menu-item signout" type="submit" role="menuitem">Sign out</button>
               </form>
@@ -779,6 +786,29 @@ export default function TrackflixApp({
           </button>
         ))}
       </nav>
+
+            {aboutOpen && (
+        <div className="modal-backdrop" onClick={() => setAboutOpen(false)}>
+          <div className="modal about-modal" role="dialog" aria-modal="true" aria-label="About Trackflix"
+            onClick={(e) => e.stopPropagation()}>
+            <h2>How series are chosen</h2>
+            <p>Trackflix is a short list of genuinely great series — not everything that is new.
+              A series is added only if it is available on {state.criteria.enabledServices.map((s) => ({netflix:"Netflix",prime:"Prime Video",max:"HBO Max",apple:"Apple TV+",disney:"Disney+",starz:"Starz"} as Record<string,string>)[s] ?? s).join(", ")}
+              {state.criteria.minYear ? `, was produced in ${state.criteria.minYear} or later` : ""}
+              {state.criteria.includeAnimation ? ", with acclaimed animation included" : ", with animation excluded"},
+              and clears at least {state.criteria.requireSignals} of these quality signals:</p>
+            <ul className="about-list">
+              <li>Rotten Tomatoes at least {state.criteria.minRottenTomatoes}%</li>
+              <li>Metacritic at least {state.criteria.minMetacritic}</li>
+              <li>IMDb at least {state.criteria.minImdb} from {state.criteria.minImdbVotes.toLocaleString()}+ votes</li>
+              <li>A major award or nomination, or a strong place on critics&apos; year-end lists</li>
+            </ul>
+            <p>New seasons of listed series are updated as they arrive. Series are never removed
+              by a refresh, and your marks and reviews are always yours alone.</p>
+            <button className="about-close" onClick={() => setAboutOpen(false)}>Close</button>
+          </div>
+        </div>
+      )}
 
       {reviewing && (
         <ReviewModal
