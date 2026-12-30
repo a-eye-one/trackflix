@@ -226,6 +226,9 @@ export default function TrackflixApp({
   const [reviewing, setReviewing] = useState<SeriesItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [barsVisible, setBarsVisible] = useState(true);
+  const deckScrollRef = useRef<HTMLDivElement>(null);
+  const scrollTracker = useRef({ lastY: 0, accum: 0, showY: 0, toggleAt: 0 });
   const menuRef = useRef<HTMLDivElement>(null);
 
   const deckRef = useRef<HTMLDivElement>(null);
@@ -276,6 +279,10 @@ export default function TrackflixApp({
     setIndex(0);
     setDisplayIndex(0);
     setDragX(0);
+    // Tab/filter/search change: deck back to top, bars visible, tracker reset.
+    if (deckScrollRef.current) deckScrollRef.current.scrollTop = 0;
+    scrollTracker.current = { lastY: 0, accum: 0, showY: 0, toggleAt: 0 };
+    setBarsVisible(true);
   }, [list, platform, query]);
 
   useEffect(() => {
@@ -345,6 +352,37 @@ export default function TrackflixApp({
     }
   }
 
+  /* ---------- top/bottom bar scroll-hide (exact Space behavior) ---------- */
+  function onDeckScroll(e: React.UIEvent<HTMLDivElement>) {
+    const el = e.currentTarget;
+    const y = el.scrollTop;
+    const maxY = el.scrollHeight - el.clientHeight;
+    const tr = scrollTracker.current;
+    const delta = y - tr.lastY;
+    tr.lastY = y;
+    if (y <= 8) {
+      if (!barsVisible) { setBarsVisible(true); tr.toggleAt = performance.now(); }
+      tr.accum = 0;
+      tr.showY = y;
+      return;
+    }
+    if (delta === 0) return;
+    // Anti-bounce: 450ms after a toggle, ignore upward deltas pinned at bottom.
+    if (performance.now() - tr.toggleAt < 450 && delta < 0 && y >= maxY - 1) return;
+    tr.accum = Math.sign(delta) === Math.sign(tr.accum) ? tr.accum + delta : delta;
+    if (barsVisible && y > 80 && y > tr.showY + 120 && tr.accum > 28) {
+      setBarsVisible(false);
+      setMenuOpen(false);
+      tr.toggleAt = performance.now();
+      tr.accum = 0;
+    } else if (!barsVisible && tr.accum < -12) {
+      setBarsVisible(true);
+      tr.showY = y;
+      tr.toggleAt = performance.now();
+      tr.accum = 0;
+    }
+  }
+
   /* ---------- swipe / drag ---------- */
   function cardWidth() {
     const el = deckRef.current?.querySelector<HTMLElement>(".card.current");
@@ -374,7 +412,8 @@ export default function TrackflixApp({
     const dy = e.clientY - d.startY;
     if (!d.moved && Math.abs(dx) < 6) return;
     if (!d.moved && Math.abs(dy) > Math.abs(dx)) {
-      // Vertical scroll intent — let the page scroll (touch-action: pan-y).
+      // Vertical scroll intent — let deck-scroll scroll (touch-action: pan-y).
+      try { deckRef.current?.releasePointerCapture(d.pointerId); } catch { /* noop */ }
       drag.current = null;
       return;
     }
@@ -422,13 +461,15 @@ export default function TrackflixApp({
 
   return (
     <main className="shell">
-      <div className="chrome">
-      <header className="header">
+      <div className={`top-spacer${barsVisible ? "" : " bars-hidden"}`} aria-hidden />
+      <header
+        className={`header${barsVisible ? "" : " bars-hidden"}`}
+        aria-hidden={!barsVisible || undefined}
+        inert={!barsVisible}
+      >
         <div className="brand">
-          <span className="logo-tile">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/trackflix-icon.png" alt="" aria-hidden />
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="logo-img" src="/trackflix-icon.png" alt="" aria-hidden />
           <span className="brand-text">
             <h1 className="logo">
               TRACK<span className="flix">FLIX</span>
@@ -497,7 +538,6 @@ export default function TrackflixApp({
           </button>
         ))}
       </div>
-      </div>
 
       {current ? (
         <>
@@ -526,6 +566,7 @@ export default function TrackflixApp({
             </button>
           </div>
 
+          <div id="deck-scroll" className="deck-scroll" ref={deckScrollRef} onScroll={onDeckScroll}>
           <div
             className="deck"
             ref={deckRef}
@@ -572,16 +613,27 @@ export default function TrackflixApp({
           </div>
 
           <p className="swipe-hint">Swipe the card left or right</p>
+          <div className="deck-runway" aria-hidden />
+          </div>
         </>
       ) : (
+        <div id="deck-scroll" className="deck-scroll" ref={deckScrollRef} onScroll={onDeckScroll}>
         <div className="empty">
           Nothing here{query ? ` matching “${query}”` : ""} in {listLabel}.
           <br />
           Try another list, platform, or search.
         </div>
+        <div className="deck-runway" aria-hidden />
+        </div>
       )}
 
-      <nav className="bottom-nav" aria-label="Series lists">
+      <div className={`bottom-spacer${barsVisible ? "" : " bars-hidden"}`} aria-hidden />
+      <nav
+        className={`bottom-nav${barsVisible ? "" : " bars-hidden"}`}
+        aria-label="Series lists"
+        aria-hidden={!barsVisible || undefined}
+        inert={!barsVisible}
+      >
         {LISTS.map((l) => (
           <button
             key={l.key}
