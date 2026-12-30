@@ -33,11 +33,11 @@ the session user.
 - **Watch Now** opens the platform's search page in a new tab and moves the
   series to Watching.
 - **Clear all marks** resets only your marks; your reviews are kept.
-- **Catalog refresh** is admin-only (`ADMIN_EMAILS` allowlist):
-  `POST /api/admin/refresh` upserts catalog entries — never removes series,
-  never touches user data. The AI research refresh job (weekly + on
-  request) plugs into this endpoint; until then the Refresh pill is a
-  placeholder for admins and shows the last-refresh date to everyone else.
+- **Catalog updates need no code change or redeploy**: the catalog lives
+  in the database. `GET /api/admin/catalog` returns the current catalog
+  and `POST /api/admin/refresh` upserts entries — never removes series,
+  never touches user data. Auth is a signed-in `ADMIN_EMAILS` user OR
+  `Authorization: Bearer <CATALOG_ADMIN_TOKEN>` for the refresh job.
 
 New users start empty (all 85 in To Watch). The original single-user
 Space's marks/reviews live in `prisma/legacy-state.json` and can be imported
@@ -69,6 +69,7 @@ Scripts: `npm run build`, `npm start` (binds `$PORT`),
 | `AUTH_TRUST_HOST` | `true` behind Render's proxy |
 | `DATABASE_URL` | Postgres connection string |
 | `ADMIN_EMAILS` | Comma-separated emails allowed to refresh the catalog |
+| `CATALOG_ADMIN_TOKEN` | Long random token (≥32 chars, e.g. `openssl rand -hex 32`) the catalog refresh job sends as `Authorization: Bearer …`; unset/short = token auth disabled |
 
 ## Google OAuth setup
 
@@ -123,8 +124,18 @@ This assigns the original Space's 34 watched / 3 watching / 2 disliked /
 ## Catalog refresh job
 
 Weekly (and on request), the research job researches current great series
-on the six platforms and, as an admin user, POSTs the updated catalog to
-`/api/admin/refresh`:
+on the six platforms, diffs against `GET /api/admin/catalog`, and POSTs
+additions/updates to `/api/admin/refresh` — no code change, no redeploy.
+Set `CATALOG_ADMIN_TOKEN` in the host env (Vercel) and in the job's secret
+store; send it as a bearer header:
+
+```bash
+curl -H "Authorization: Bearer $CATALOG_ADMIN_TOKEN" \
+  https://trackflix-ebon.vercel.app/api/admin/catalog
+curl -X POST -H "Authorization: Bearer $CATALOG_ADMIN_TOKEN" \
+  -H "Content-Type: application/json" -d @catalog.json \
+  https://trackflix-ebon.vercel.app/api/admin/refresh
+```
 
 ```json
 { "badgeYear": 2026, "series": [ { "id": "severance", "title": "Severance",
