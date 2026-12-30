@@ -69,7 +69,7 @@ function SeriesCard({
   const partial = through > 0 && through < series.seasonCount;
   const tab = interactive ? undefined : -1;
   return (
-    <div className="card-inner">
+    <div className={`card-inner${series.review && (series.review.rating !== null || series.review.comment) ? " has-review" : ""}`}>
       <div className="card-top">
         <h2>{series.title}</h2>
         <span className={`badge platform ${series.platform}`}>{series.platformLabel}</span>
@@ -82,13 +82,13 @@ function SeriesCard({
           {series.status === "watching" && (
             <span className="badge watching">▶ WATCHING</span>
           )}
+          {series.newSeason && (
+            <span className="badge new">★ NEW IN {badgeYear}</span>
+          )}
           {partial && (
             <span className="badge progress">
               WATCHED THROUGH S{through} · S{through + 1} TO WATCH
             </span>
-          )}
-          {series.newSeason && (
-            <span className="badge new">★ NEW IN {badgeYear}</span>
           )}
         </div>
       )}
@@ -109,8 +109,10 @@ function SeriesCard({
             <div className="review-strip-row">
               <Stars rating={series.review.rating} />
               <span className="review-score">{series.review.rating}/10</span>
-              <span className="review-label">YOUR REVIEW</span>
             </div>
+          )}
+          {(series.review.rating !== null || series.review.comment) && (
+            <div className="review-label">YOUR REVIEW</div>
           )}
           {series.review.comment && (
             <p className="comment">“{series.review.comment}”</p>
@@ -148,15 +150,19 @@ function SeriesCard({
       <div className="season-row">
         <span className="season-label">
           Watched through
-          {series.watchedThroughSeason
-            ? ` Season ${series.watchedThroughSeason} of ${series.seasonCount}`
-            : ""}
+          {series.watchedThroughSeason ? (
+            <strong>
+              {` Season ${series.watchedThroughSeason} of ${series.seasonCount}`}
+            </strong>
+          ) : (
+            ""
+          )}
         </span>
         <div className="season-pills">
           {Array.from({ length: series.seasonCount }, (_, i) => i + 1).map((n) => (
             <button
               key={n}
-              className={`season-pill${series.watchedThroughSeason === n ? " active" : ""}`}
+              className={`season-pill${series.watchedThroughSeason === n ? " active" : series.watchedThroughSeason && n < series.watchedThroughSeason ? " done" : ""}`}
               aria-pressed={series.watchedThroughSeason === n}
               disabled={!interactive}
               tabIndex={tab}
@@ -200,7 +206,7 @@ function SeriesCard({
             onMutate("/api/marks", { seriesId: series.id, action: "watchNow" });
           }}
         >
-          ▶ Watch Now
+          ▶ Watch Now on {series.platformLabel} <span aria-hidden>↗</span>
         </a>
       </div>
     </div>
@@ -227,6 +233,10 @@ export default function TrackflixApp({
   const [toast, setToast] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [barsVisible, setBarsVisible] = useState(true);
+  const [standalone, setStandalone] = useState(false);
+  const [pullY, setPullY] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const pull = useRef<{ pointerId: number; startX: number; startY: number; active: boolean } | null>(null);
   const deckScrollRef = useRef<HTMLDivElement>(null);
   const scrollTracker = useRef({ lastY: 0, accum: 0, showY: 0, toggleAt: 0 });
   const menuRef = useRef<HTMLDivElement>(null);
@@ -290,6 +300,17 @@ export default function TrackflixApp({
     const t = setTimeout(() => setToast(null), 3200);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // Custom pull-to-refresh only in the installed PWA (iOS standalone has
+  // no native PTR); browser tabs keep native pull-to-refresh, no double.
+  useEffect(() => {
+    const mq = window.matchMedia("(display-mode: standalone)");
+    const nav = navigator as Navigator & { standalone?: boolean };
+    const update = () => setStandalone(mq.matches || nav.standalone === true);
+    update();
+    mq.addEventListener?.("change", update);
+    return () => mq.removeEventListener?.("change", update);
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -385,6 +406,54 @@ export default function TrackflixApp({
     }
   }
 
+  /* ---------- custom pull-to-refresh (standalone only) ---------- */
+  const PTR_THRESHOLD = 70;
+  async function refreshState() {
+    setRefreshing(true);
+    setPullY(PTR_THRESHOLD);
+    try {
+      const res = await fetch("/api/state", { cache: "no-store" });
+      if (!res.ok) throw new Error("Refresh failed");
+      const data = await res.json();
+      // Keep tab/filter/search/index: only the data is replaced.
+      setState((data.state ?? data) as TrackflixState);
+    } catch {
+      setToast("Couldn\u2019t refresh \u2014 check your connection");
+    } finally {
+      setRefreshing(false);
+      setPullY(0);
+    }
+  }
+  function onShellPointerDown(e: React.PointerEvent) {
+    if (!standalone || refreshing || reviewing || menuOpen) return;
+    if (e.pointerType === "mouse") return;
+    const target = e.target as HTMLElement;
+    if (target.closest("button, input, textarea, a, .platforms, .season-pills, .bottom-nav, .modal-backdrop, .avatar-wrap")) return;
+    pull.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, active: false };
+  }
+  function onShellPointerMove(e: React.PointerEvent) {
+    const d = pull.current;
+    if (!d || e.pointerId !== d.pointerId || refreshing) return;
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (!d.active) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) >= Math.abs(dy)) { pull.current = null; return; } // horizontal swipe wins
+      if (dy > 10 && dy > Math.abs(dx)) d.active = true;
+      else return;
+    }
+    if (dy <= 0) { setPullY(0); return; }
+    // Resistance + cap: smooth follow, max ~110px visual.
+    setPullY(Math.min(110, dy * 0.55));
+  }
+  function endPull(e: React.PointerEvent, cancelled = false) {
+    const d = pull.current;
+    if (!d || e.pointerId !== d.pointerId) return;
+    pull.current = null;
+    const dy = e.clientY - d.startY;
+    if (!cancelled && d.active && dy >= PTR_THRESHOLD) void refreshState();
+    else setPullY(0);
+  }
+
   /* ---------- swipe / drag ---------- */
   function cardWidth() {
     const el = deckRef.current?.querySelector<HTMLElement>(".card.current");
@@ -462,7 +531,28 @@ export default function TrackflixApp({
   );
 
   return (
-    <main className="shell">
+    <main
+      className={`shell${standalone ? " ptr-enabled" : ""}`}
+      onPointerDown={onShellPointerDown}
+      onPointerMove={onShellPointerMove}
+      onPointerUp={(e) => endPull(e)}
+      onPointerCancel={(e) => endPull(e, true)}
+      style={{
+        transform: pullY ? `translateY(${pullY}px)` : undefined,
+        transition: pull.current?.active || refreshing ? "none" : "transform 260ms ease-out",
+      }}
+    >
+      {(pullY > 4 || refreshing) && (
+        <div
+          className={`ptr-indicator${refreshing ? " spinning" : pullY >= PTR_THRESHOLD * 0.55 ? " ready" : ""}`}
+          style={{ transform: `translateY(${-pullY}px)`, opacity: Math.min(1, pullY / 40) }}
+          aria-hidden
+        >
+          <svg viewBox="0 0 24 24" style={{ transform: refreshing ? undefined : `rotate(${Math.min(270, pullY * 3)}deg)` }}>
+            <path d="M20 12a8 8 0 1 1-2.34-5.66M20 3v5h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+      )}
       <div className={`top-spacer${barsVisible ? "" : " bars-hidden"}`} aria-hidden />
       <header
         className={`header${barsVisible ? "" : " bars-hidden"}`}
@@ -533,7 +623,7 @@ export default function TrackflixApp({
             key={p.key}
             role="tab"
             aria-selected={platform === p.key}
-            className={`platform-pill${platform === p.key ? " active" : ""}`}
+            className={`platform-pill ${p.key}${platform === p.key ? " active" : ""}`}
             onClick={() => setPlatform(p.key)}
           >
             {p.label}
