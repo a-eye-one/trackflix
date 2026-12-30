@@ -139,3 +139,32 @@ describe("badges, search, watch urls", () => {
     }
   });
 });
+
+import { PTR_THRESHOLD, ptrIntent, ptrProgress, ptrShouldRefresh, ptrVisualPull } from "../src/lib/logic";
+
+describe("pull-to-refresh gesture", () => {
+  it("vertical pull on the card activates, horizontal swipe wins", () => {
+    expect(ptrIntent(2, 30)).toBe("pull");
+    expect(ptrIntent(40, 12)).toBe("horizontal");
+    expect(ptrIntent(-40, 30)).toBe("horizontal");
+    expect(ptrIntent(3, 4)).toBe("pending");
+    expect(ptrIntent(0, -30)).toBe("pending");
+  });
+  it("threshold is reachable and release triggers only past it", () => {
+    expect(ptrShouldRefresh(true, PTR_THRESHOLD, false)).toBe(true);
+    expect(ptrShouldRefresh(true, PTR_THRESHOLD - 1, false)).toBe(false);
+    expect(ptrShouldRefresh(false, 200, false)).toBe(false);
+    expect(ptrShouldRefresh(true, 200, true)).toBe(false);
+  });
+  it("visual pull has resistance and a cap", () => {
+    expect(ptrVisualPull(0)).toBe(0);
+    expect(ptrVisualPull(-20)).toBe(0);
+    expect(ptrVisualPull(50)).toBe(30);
+    expect(ptrVisualPull(1000)).toBe(96);
+  });
+  it("progress is proportional for the spinner", () => {
+    expect(ptrProgress(0)).toBe(0);
+    expect(ptrProgress(PTR_THRESHOLD / 2)).toBe(0.5);
+    expect(ptrProgress(PTR_THRESHOLD * 2)).toBe(1);
+  });
+});
