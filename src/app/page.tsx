@@ -1,6 +1,7 @@
 import { auth, signIn, signOut } from "@/auth";
 import { getStateForUser } from "@/lib/state";
 import TrackflixApp from "@/components/TrackflixApp";
+import Brand from "@/components/Brand";
 
 export const dynamic = "force-dynamic";
 
@@ -12,16 +13,7 @@ export default async function Home() {
       <main className="shell">
         <div className="top-spacer" aria-hidden />
         <header className="header">
-          <div className="brand">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="logo-img" src="/trackflix-icon.png?v=space2" alt="" aria-hidden />
-            <span className="brand-text">
-              <h1 className="logo">
-                TRACK<span className="flix">FLIX</span>
-              </h1>
-              <span className="tagline">THE BEST SERIES, CHECKED OFF</span>
-            </span>
-          </div>
+          <Brand />
         </header>
         <section className="signin">
           <p>Your own watched list, season progress, and reviews.</p>
@@ -41,7 +33,7 @@ export default async function Home() {
               Sign in with Google
             </button>
           </form>
-          <p style={{ fontSize: 13 }}>New here? You start in To Watch.</p>
+          <p className="signin-note">New here? You start in To Watch.</p>
         </section>
       </main>
     );
