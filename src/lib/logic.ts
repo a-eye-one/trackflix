@@ -1,0 +1,134 @@
+export type Platform = "netflix" | "prime" | "max" | "apple" | "disney" | "starz";
+export type Status = "watching" | "watched" | "disliked" | null;
+export type ListKey = "toWatch" | "all" | "watching" | "watched" | "disliked";
+
+export interface SeriesItem {
+  id: string;
+  title: string;
+  platform: string;
+  platformLabel: string;
+  genre: string;
+  years: string;
+  seasonCount: number;
+  seasonsLabel: string;
+  why: string;
+  newSeason: boolean;
+  newSeasonLabel: string | null;
+  status: Status;
+  watchedThroughSeason: number | null;
+  review: { rating: number | null; comment: string } | null;
+}
+
+export const PLATFORMS: { key: string; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "netflix", label: "Netflix" },
+  { key: "prime", label: "Prime" },
+  { key: "max", label: "Max" },
+  { key: "apple", label: "Apple" },
+  { key: "disney", label: "Disney+" },
+  { key: "starz", label: "Starz" },
+];
+
+export const LISTS: { key: ListKey; label: string }[] = [
+  { key: "toWatch", label: "To Watch" },
+  { key: "all", label: "All" },
+  { key: "watching", label: "Watching" },
+  { key: "watched", label: "Watched" },
+  { key: "disliked", label: "Didn't Like" },
+];
+
+/**
+ * Seasons still unwatched for this user (partial progress counts).
+ * A Watched mark with no season progress means "watched it all"
+ * (the original Space's legacy data relies on this: 58 in To Watch).
+ */
+export function seasonsRemaining(s: SeriesItem): number {
+  if (s.watchedThroughSeason === null) {
+    return s.status === "watched" ? 0 : s.seasonCount;
+  }
+  return Math.max(0, s.seasonCount - s.watchedThroughSeason);
+}
+
+/**
+ * To Watch = unwatched seasons remaining, and neither Watching nor
+ * Didn't Like. Partial progress (watched through S2 of 5, status watched)
+ * stays in To Watch until every season is accounted for.
+ */
+export function inList(s: SeriesItem, list: ListKey): boolean {
+  switch (list) {
+    case "all":
+      return true;
+    case "watching":
+      return s.status === "watching";
+    case "watched":
+      return s.status === "watched";
+    case "disliked":
+      return s.status === "disliked";
+    case "toWatch":
+      return (
+        s.status !== "watching" &&
+        s.status !== "disliked" &&
+        seasonsRemaining(s) > 0
+      );
+  }
+}
+
+export function listCounts(series: SeriesItem[]): Record<ListKey, number> {
+  const counts = { toWatch: 0, all: 0, watching: 0, watched: 0, disliked: 0 };
+  for (const s of series) {
+    for (const { key } of LISTS) if (inList(s, key)) counts[key]++;
+  }
+  return counts;
+}
+
+export function matchesSearch(s: SeriesItem, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  return (
+    s.title.toLowerCase().includes(q) || s.genre.toLowerCase().includes(q)
+  );
+}
+
+/** Platform search URL for the "Watch Now" button. */
+export function watchUrl(s: Pick<SeriesItem, "platform" | "title">): string {
+  const q = encodeURIComponent(s.title);
+  switch (s.platform) {
+    case "netflix":
+      return `https://www.netflix.com/search?q=${q}`;
+    case "prime":
+      return `https://www.amazon.com/s?k=${q}&i=instant-video`;
+    case "max":
+      return `https://play.max.com/search?q=${q}`;
+    case "apple":
+      return `https://tv.apple.com/search?term=${q}`;
+    case "disney":
+      return `https://www.disneyplus.com/search?q=${q}`;
+    case "starz":
+      return `https://www.starz.com/us/en/search?q=${q}`;
+    default:
+      return `https://www.google.com/search?q=${q}+watch`;
+  }
+}
+
+/**
+ * Status badge shown on the card, or null.
+ * Partial progress: "WATCHED THROUGH S2 · S3 TO WATCH".
+ * Fully watched: no badge (the green Watched toggle shows it).
+ * Otherwise a gold "★ NEW IN <badgeYear>" when flagged.
+ */
+export function statusBadge(
+  s: SeriesItem,
+  badgeYear: number,
+): { text: string; kind: "progress" | "new" } | null {
+  const through = s.watchedThroughSeason ?? 0;
+  if (through > 0 && through < s.seasonCount) {
+    return {
+      text: `WATCHED THROUGH S${through} · S${through + 1} TO WATCH`,
+      kind: "progress",
+    };
+  }
+  if (s.newSeason) {
+    return { text: `★ NEW IN ${badgeYear}`, kind: "new" };
+  }
+  return null;
+}
