@@ -47,28 +47,7 @@ img { -webkit-user-drag: none; user-select: none; }
   overflow-x: clip;
 }
 
-/* ---------- user chip ---------- */
-.user-chip {
-  display: flex; align-items: center; gap: 8px;
-  font-size: 12px; color: var(--muted); min-height: 28px;
-}
-.user-chip img { width: 26px; height: 26px; border-radius: 50%; }
-.user-chip button {
-  border: 1px solid var(--border); background: var(--card);
-  border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600;
-  color: var(--ink);
-}
-@media (max-width: 560px) {
-  .user-chip .user-email { display: none; }
-}
-.user-spacer { flex: 1; }
-.top-reset { font-size: 12px; padding: 0; }
-.reset-btn {
-  border: none; background: none; color: var(--muted);
-  font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
-}
-
-/* sticky chrome, hides on scroll down */
+/* chrome */
 .chrome {
   position: sticky; top: 0; z-index: 15;
   margin: 0 -16px; padding: 8px 16px 12px;
@@ -103,24 +82,11 @@ img { -webkit-user-drag: none; user-select: none; }
   font-size: 10.5px; font-weight: 700;
   letter-spacing: 2.6px; color: var(--muted); white-space: nowrap;
 }
-.refresh-pill {
-  flex: 0 0 auto;
-  display: inline-flex; align-items: center; gap: 7px;
-  border: 1px solid var(--border); background: var(--card);
-  border-radius: 999px; padding: 9px 17px;
-  font-size: 13.5px; font-weight: 700; color: var(--ink);
-  box-shadow: var(--shadow-sm);
-}
-.refresh-pill svg { width: 16px; height: 16px; }
-.refresh-pill svg.spin { animation: spin 0.9s linear infinite; }
-.refresh-pill:disabled { opacity: .55; }
-@keyframes spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 560px) {
   .logo-tile { width: 48px; height: 48px; border-radius: 13px; }
   .logo { font-size: 29px; letter-spacing: 1.8px; }
   .tagline { font-size: 8.5px; letter-spacing: 1.9px; }
-  .refresh-pill { padding: 8px 13px; font-size: 12.5px; }
 }
 
 /* ---------- sign in ---------- */
@@ -433,5 +399,129 @@ img { -webkit-user-drag: none; user-select: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .card { transition: none !important; }
-  .refresh-pill svg.spin { animation: none; }
+}
+
+/* ---------- no-scroll viewport layout + avatar menu ---------- */
+html, body { height: 100%; overflow: hidden; }
+.shell {
+  height: 100dvh; max-height: 100dvh;
+  display: flex; flex-direction: column;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.chrome { position: relative; top: auto; margin: 0; padding: 0; background: none; backdrop-filter: none; flex: 0 0 auto; }
+.chrome.hidden { transform: none; }
+.header { margin-top: 0; }
+.logo-tile { width: 50px; height: 50px; border-radius: 14px; }
+.logo { font-size: 32px; }
+.search { margin-top: 12px; padding: 11px 19px; font-size: 14.5px; }
+.platforms { margin-top: 9px; padding-bottom: 2px; }
+.platform-pill { padding: 6px 14px; font-size: 12.5px; }
+.counter-row { margin: 10px 2px 8px; flex: 0 0 auto; }
+.arrow { width: 38px; height: 38px; }
+.arrow svg { width: 18px; height: 18px; }
+.deck { flex: 1 1 auto; min-height: 0; height: auto; }
+.card { top: 50%; height: min(var(--card-h), 100%); }
+.swipe-hint { margin-top: 8px; flex: 0 0 auto; }
+.empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 14px; padding: 24px; }
+.bottom-nav {
+  position: relative; left: auto; bottom: auto; transform: none;
+  flex: 0 0 auto; margin: 10px auto 0;
+  width: min(560px, 100%);
+}
+.bottom-nav.hidden { transform: none; opacity: 1; pointer-events: auto; }
+.bottom-nav button { padding: 5px 2px 4px; }
+.nav-icon svg { width: 22px; height: 22px; }
+
+/* avatar + menu (top right, where Refresh was) */
+.avatar-wrap { position: relative; flex: 0 0 auto; }
+.avatar-btn {
+  width: 44px; height: 44px; border-radius: 50%; padding: 0;
+  border: 2px solid #fff; background: var(--card);
+  box-shadow: var(--shadow-sm); overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
+.avatar-fallback {
+  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  background: var(--red); color: #fff; font-size: 18px; font-weight: 800;
+}
+.avatar-menu {
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 40;
+  width: 240px; max-width: calc(100vw - 32px);
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 18px; box-shadow: var(--shadow);
+  padding: 16px;
+}
+.menu-name { margin: 0; font-weight: 800; font-size: 15px; overflow-wrap: anywhere; }
+.menu-email { margin: 2px 0 12px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.avatar-menu form { margin: 0; }
+.menu-item {
+  display: block; width: 100%; text-align: left;
+  border: none; background: var(--beige-btn); color: var(--ink);
+  border-radius: 12px; padding: 10px 13px;
+  font-size: 14px; font-weight: 700; margin-top: 8px;
+}
+.menu-item.signout { background: var(--pink-bg); color: var(--red); }
+
+/* compact card controls */
+.card-inner { padding: 22px 22px 18px; }
+.actions { gap: 8px; margin-top: 12px; }
+.toggle-btn { height: 42px; padding: 0 8px; border-radius: 12px; font-size: 13.5px; }
+.season-row { margin-top: 11px; }
+.season-label { font-size: 12.5px; }
+.season-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 6px; padding-bottom: 2px; }
+.season-pills::-webkit-scrollbar { display: none; }
+.season-pill { flex: 0 0 auto; padding: 4px 11px; font-size: 12px; }
+.card-bottom { margin-top: 12px; gap: 8px; }
+.review-btn { flex-basis: 32%; height: 42px; padding: 0 6px; border-radius: 12px; font-size: 13.5px; }
+.watch-btn { height: 42px; padding: 0 12px; border-radius: 12px; font-size: 14px; }
+.review-strip { margin-top: 12px; padding: 9px 13px; }
+
+@media (max-width: 640px) {
+  :root { --card-w: min(486px, 80.5vw); --card-gap: 24px; --card-h: 560px; }
+  .shell { padding-left: 16px; padding-right: 16px; }
+  .logo-tile { width: 46px; height: 46px; }
+  .logo { font-size: 27px; }
+  .card-inner { padding: 19px 19px 16px; }
+  .card h2 { font-size: 24px; }
+  .why { -webkit-line-clamp: 4; }
+  .toggle-btn { font-size: 13px; }
+}
+/* short screens: everything shrinks so the card fits, no scrolling */
+@media (max-height: 780px) {
+  .logo-tile { width: 42px; height: 42px; border-radius: 12px; }
+  .logo { font-size: 25px; }
+  .tagline { font-size: 8px; letter-spacing: 1.7px; }
+  .avatar-btn { width: 40px; height: 40px; }
+  .search { margin-top: 9px; padding: 9px 17px; font-size: 14px; }
+  .platforms { margin-top: 7px; }
+  .platform-pill { padding: 5px 12px; font-size: 12px; }
+  .counter-row { margin: 7px 2px 6px; }
+  .arrow { width: 34px; height: 34px; }
+  .position { font-size: 13px; }
+  .card-inner { padding: 17px 18px 14px; }
+  .card h2 { font-size: 22px; }
+  .badges { margin-top: 8px; }
+  .meta { margin-top: 9px; font-size: 12.5px; }
+  .why { margin-top: 6px; font-size: 13.5px; line-height: 1.45; -webkit-line-clamp: 3; }
+  .review-strip { margin-top: 9px; padding: 7px 11px; }
+  .review-strip .comment { -webkit-line-clamp: 1; font-size: 13px; }
+  .actions, .card-bottom { margin-top: 9px; }
+  .toggle-btn, .review-btn, .watch-btn { height: 40px; }
+  .season-row { margin-top: 8px; }
+  .swipe-hint { margin-top: 6px; font-size: 12px; }
+  .bottom-nav { margin-top: 8px; padding: 5px 8px; }
+  .nav-icon svg { width: 20px; height: 20px; }
+  .nav-label { font-size: 9.5px; }
+}
+@media (max-height: 680px) {
+  .tagline { display: none; }
+  .logo-tile { width: 38px; height: 38px; }
+  .logo { font-size: 23px; }
+  .search { padding: 8px 16px; }
+  .card h2 { font-size: 20px; }
+  .why { -webkit-line-clamp: 2; }
+  .review-strip .stars { font-size: 13px; }
+  .season-label { font-size: 11.5px; }
+  .swipe-hint { display: none; }
 }
