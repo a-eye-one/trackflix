@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// A Trackflix user, keyed by their Google account subject (`sub` claim).
+model User {
+  id            String       @id @default(cuid())
+  googleSubject String       @unique @map("google_subject")
+  email         String       @unique
+  name          String?
+  image         String?
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  userSeries    UserSeries[]
+  reviews       Review[]
+
+  @@map("users")
+}
+
+/// Shared catalog entry. Identical for every user; refresh only upserts.
+model Series {
+  id              String       @id // stable slug, e.g. "severance"
+  title           String
+  platform        String // netflix | prime | max | apple | disney | starz
+  platformLabel   String       @map("platform_label")
+  genre           String
+  years           String
+  seasonCount     Int          @map("season_count")
+  seasonsLabel    String       @map("seasons_label")
+  why             String
+  newSeason       Boolean      @default(false) @map("new_season")
+  newSeasonLabel  String?      @map("new_season_label")
+  sortOrder       Int          @default(0) @map("sort_order")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+  userSeries      UserSeries[]
+  reviews         Review[]
+
+  @@index([platform])
+  @@map("series")
+}
+
+/// Per-user tracking state for one series.
+/// status: "watching" | "watched" | "disliked" (no row / null = unmarked).
+/// watchedThroughSeason is independent of status.
+model UserSeries {
+  userId               String  @map("user_id")
+  seriesId             String  @map("series_id")
+  status               String?
+  watchedThroughSeason Int?    @map("watched_through_season")
+  user                 User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  series               Series  @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+
+  @@id([userId, seriesId])
+  @@index([userId, status])
+  @@map("user_series")
+}
+
+/// Per-user review: rating 1-10 and/or a comment (<= 500 chars).
+model Review {
+  userId    String   @map("user_id")
+  seriesId  String   @map("series_id")
+  rating    Int?
+  comment   String   @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  series    Series   @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+
+  @@id([userId, seriesId])
+  @@map("reviews")
+}
+
+/// Singleton row (id = 1) with shared catalog metadata.
+model CatalogMeta {
+  id              Int       @id @default(1)
+  badgeYear       Int       @default(2026) @map("badge_year")
+  lastRefreshedAt DateTime? @map("last_refreshed_at")
+
+  @@map("catalog_meta")
+}
