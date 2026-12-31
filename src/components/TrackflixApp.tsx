@@ -826,14 +826,19 @@ export default function TrackflixApp({
         </div>
       </header>
 
-      <input
-        className="search"
-        type="search"
-        placeholder="Search a title or genre…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        aria-label="Search a title or genre"
-      />
+      <div className="search-wrap">
+        <input
+          className="search"
+          type="search"
+          placeholder="Search a title or genre…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search a title or genre"
+        />
+        {query && (
+          <button type="button" className="search-clear" aria-label="Clear search" onClick={() => setQuery("")}>×</button>
+        )}
+      </div>
 
       <div className="platforms" role="tablist" aria-label="Platform">
         {PLATFORMS.map((p) => (
