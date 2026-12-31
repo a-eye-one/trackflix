@@ -217,11 +217,14 @@ function SeriesCard({
   series: SeriesItem;
   badgeYear: number;
   interactive: boolean;
-  onMutate: (url: string, body: unknown) => void;
+  onMutate: (url: string, body: unknown) => Promise<void>;
   onReview: (s: SeriesItem) => void;
   onShowRatings: (s: SeriesItem) => void;
 }) {
   const tab = interactive ? undefined : -1;
+  // Season pill clicked but not yet confirmed by the server: shown in a
+  // slightly darker shade immediately, actual color once it succeeds.
+  const [pendingSeason, setPendingSeason] = useState<number | null | undefined>(undefined);
   return (
     <div className="card-inner">
       <div className="card-top">
@@ -322,17 +325,24 @@ function SeriesCard({
           {Array.from({ length: series.seasonCount }, (_, i) => i + 1).map((n) => (
             <button
               key={n}
-              className={`season-pill${series.watchedThroughSeason === n ? " active" : series.watchedThroughSeason && n < series.watchedThroughSeason ? " done" : ""}`}
+              className={`season-pill${series.watchedThroughSeason === n ? " active" : series.watchedThroughSeason && n < series.watchedThroughSeason ? " done" : ""}${pendingSeason === n ? " pending" : pendingSeason === null && series.watchedThroughSeason === n ? " pending-clear" : ""}`}
               aria-pressed={series.watchedThroughSeason === n}
+              aria-busy={pendingSeason !== undefined && (pendingSeason === n || (pendingSeason === null && series.watchedThroughSeason === n))}
               disabled={!interactive}
               tabIndex={tab}
-              onClick={() =>
-                onMutate("/api/marks", {
-                  seriesId: series.id,
-                  action: "setSeason",
-                  season: series.watchedThroughSeason === n ? null : n,
-                })
-              }
+              onClick={async () => {
+                const target = series.watchedThroughSeason === n ? null : n;
+                setPendingSeason(target);
+                try {
+                  await onMutate("/api/marks", {
+                    seriesId: series.id,
+                    action: "setSeason",
+                    season: target,
+                  });
+                } finally {
+                  setPendingSeason(undefined);
+                }
+              }}
             >
               S{n}
               {n === series.seasonCount ? " · All" : ""}
