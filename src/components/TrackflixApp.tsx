@@ -1,4 +1,5 @@
 "use client";
+import InstallBanner from "@/components/InstallBanner";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -791,7 +792,7 @@ export default function TrackflixApp({
         aria-hidden={!barsVisible || undefined}
         inert={!barsVisible}
       >
-        <Brand />
+        <Brand /><InstallBanner />
         <div className="avatar-wrap" ref={menuRef}>
           <button
             className="avatar-btn"
