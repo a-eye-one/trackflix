@@ -35,6 +35,9 @@ model Series {
   why             String
   newSeason       Boolean      @default(false) @map("new_season")
   newSeasonLabel  String?      @map("new_season_label")
+  rtScore         Int?         @map("rt_score") // Rotten Tomatoes %
+  metacriticScore Int?         @map("metacritic_score") // Metacritic /100
+  imdbScore       Float?       @map("imdb_score") // IMDb /10
   sortOrder       Int          @default(0) @map("sort_order")
   createdAt       DateTime     @default(now()) @map("created_at")
   updatedAt       DateTime     @updatedAt @map("updated_at")

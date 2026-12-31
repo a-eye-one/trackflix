@@ -28,14 +28,22 @@ async function main() {
     };
     await prisma.series.upsert({
       where: { id: s.id },
+      // Ratings are populated in DB by catalog sweep; seed never overwrites them.
       update: data,
-      create: { id: s.id, ...data },
+      create: {
+        id: s.id,
+        ...data,
+        rtScore: (s as { rtScore?: number | null }).rtScore ?? null,
+        metacriticScore: (s as { metacriticScore?: number | null }).metacriticScore ?? null,
+        imdbScore: (s as { imdbScore?: number | null }).imdbScore ?? null,
+      },
     });
   }
 
   await prisma.catalogMeta.upsert({
     where: { id: 1 },
-    update: { badgeYear: catalog.badgeYear },
+    // Preserve DB badgeYear (refresh owns rollover); seed must not reset it.
+    update: {},
     create: {
       id: 1,
       badgeYear: catalog.badgeYear,
