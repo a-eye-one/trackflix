@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { checkCatalogAdmin } from "@/lib/admin-guard";
+import { currentBadgeYear } from "@/lib/logic";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,9 @@ export async function GET(req: Request) {
         why: true,
         newSeason: true,
         newSeasonLabel: true,
+        rtScore: true,
+        metacriticScore: true,
+        imdbScore: true,
       },
     }),
     prisma.catalogMeta.findUnique({ where: { id: 1 } }),
@@ -39,6 +43,7 @@ export async function GET(req: Request) {
     ok: true,
     count: series.length,
     badgeYear: meta?.badgeYear ?? null,
+    currentBadgeYear: currentBadgeYear(),
     lastRefreshedAt: meta?.lastRefreshedAt?.toISOString() ?? null,
     series,
   });

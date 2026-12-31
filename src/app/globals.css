@@ -45,10 +45,9 @@
   --card-h: 600px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+:root[data-theme="dark"] {
     color-scheme: dark;
-    /* original Space palette — dark (follows OS/browser, no toggle) */
+    /* original Space palette — dark (theme: dark, or auto + OS dark) */
     --bg: #0b0b0f;
     --surface: #16161c;
     --surface2: #1f1f27;
@@ -70,7 +69,6 @@
     --new-badge-text: #231a00;
     --shadow: 0 18px 45px rgba(0, 0, 0, 0.5);
     --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.4);
-  }
 }
 
 * { box-sizing: border-box; }
@@ -179,10 +177,8 @@ img { -webkit-user-drag: none; user-select: none; }
 .platform-pill.apple.active { background: #111111; border-color: #111111; color: #fff; }
 .platform-pill.disney.active { background: #113ccf; border-color: #113ccf; color: #fff; }
 .platform-pill.starz.active { background: #111111; border-color: #111111; color: #fff; }
-@media (prefers-color-scheme: dark) {
-  /* Near-black Apple/Starz need an edge against the dark background. */
-  .platform-pill.apple.active, .platform-pill.starz.active { border-color: #4a4a55; }
-}
+:root[data-theme="dark"] .platform-pill.apple.active,
+:root[data-theme="dark"] .platform-pill.starz.active { border-color: #4a4a55; }
 
 /* ---------- counter row ---------- */
 .counter-row {
@@ -936,9 +932,8 @@ html, body {
 .badge.apple, .platform-pill.apple.active { background: var(--provider-apple); border-color: var(--provider-apple); }
 .badge.disney, .platform-pill.disney.active { background: var(--provider-disney); border-color: var(--provider-disney); }
 .badge.starz, .platform-pill.starz.active { background: var(--provider-starz); border-color: var(--provider-starz); }
-@media (prefers-color-scheme: dark) {
-  .badge.apple, .badge.starz { border: 1px solid #4a4a55; }
-}
+:root[data-theme="dark"] .badge.apple,
+:root[data-theme="dark"] .badge.starz { border: 1px solid #4a4a55; }
 
 .search { border-radius: 17px; }
 .platform-pill { padding: 6px 13px; font-size: 12.5px; font-weight: 600; color: var(--text); background: var(--surface); }
@@ -1119,3 +1114,158 @@ html, body {
 .admin-shell .google-btn{margin-top:14px}
 .admin-title{font-size:20px;font-weight:700;margin:14px 0 6px;color:var(--text)}
 .admin-head .brand{min-width:0}
+
+
+/* Theme icon buttons in avatar menu */
+.theme-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin-top: 8px; padding: 6px 6px 6px 13px;
+  background: var(--beige-btn); border-radius: 12px;
+}
+.theme-label { font-size: 14px; font-weight: 700; color: var(--ink); }
+.theme-btns {
+  display: flex; gap: 2px; padding: 2px;
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 999px;
+}
+.theme-btn {
+  width: 34px; height: 30px; border: none; border-radius: 999px;
+  background: transparent; color: var(--muted);
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.theme-btn svg { width: 17px; height: 17px; }
+.theme-btn.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+.theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Review strip: simple, only my review. Stars small, all 10 one line. */
+.review-label-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.review-strip .review-label { margin-top: 0; }
+.ratings-eye {
+  width: 34px; height: 34px; flex: 0 0 auto; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted);
+  box-shadow: var(--shadow-sm); cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, transform .15s ease;
+}
+.ratings-eye svg { width: 19px; height: 19px; }
+.ratings-eye:hover { color: var(--accent); border-color: var(--accent); }
+.ratings-eye:active { transform: scale(.94); }
+.ratings-eye:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.review-strip-row { flex-wrap: nowrap; white-space: nowrap; min-width: 0; margin-top: 3px; }
+.review-strip .stars, .ratings-avg-value .stars {
+  display: inline-flex; flex-wrap: nowrap; white-space: nowrap;
+  flex: 0 1 auto; min-width: 0; overflow: hidden;
+  font-size: clamp(10px, 3.2vw, 13px); letter-spacing: 0.5px; line-height: 1;
+  color: #f0a832;
+}
+.review-strip .stars > span, .ratings-avg-value .stars > span { flex: 0 1 auto; min-width: 0; }
+.review-strip .stars .off, .ratings-avg-value .stars .off { color: var(--dim); opacity: .45; }
+.review-strip .review-score { flex: 0 0 auto; }
+.review-none { margin-top: 3px; font-size: 13px; font-weight: 600; color: var(--muted); }
+
+/* Ratings popup */
+/* at most the series card's size: same width var, height capped to
+   card height / deck height (viewport minus fixed chrome) */
+.ratings-modal {
+  position: relative; text-align: left;
+  width: var(--card-w); max-width: var(--card-w);
+  max-height: min(var(--card-h), calc(100vh - 252px));
+  max-height: min(var(--card-h), calc(100svh - 252px));
+  overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.ratings-modal h3 { padding-right: 40px; }
+.ratings-close-x {
+  position: absolute; top: 10px; right: 10px; width: 34px; height: 34px;
+  border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--muted);
+  font-size: 20px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.ratings-close-x:hover { color: var(--ink); }
+.ratings-close-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ratings-rows { display: flex; flex-direction: column; gap: 10px; }
+.ratings-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-size: 14px; color: var(--muted); min-width: 0;
+  padding: 10px 12px; background: var(--surface2); border-radius: 12px;
+}
+.ratings-row strong { color: var(--ink); font-weight: 800; white-space: nowrap; }
+.ratings-comment { margin: -2px 2px 0; font-size: 13.5px; font-style: italic; color: var(--muted); }
+.ratings-avg-value { display: inline-flex; align-items: center; gap: 7px; min-width: 0; flex-wrap: nowrap; white-space: nowrap; }
+.ratings-close { width: 100%; margin-top: 16px; }
+
+/* ---------- scrollable description ----------
+   The description keeps exactly the footprint the old line-clamp gave
+   it (5 lines desktop, 4 on phones, 2 / 1 on short screens), so the
+   card still always fits; a longer text scrolls inside that area
+   instead of being truncated. It can also shrink below that height
+   when the card is squeezed (overflow:auto zeroes the flex automatic
+   minimum), down to one line, and scrolls then too. */
+.why {
+  display: block;
+  -webkit-line-clamp: unset;
+  max-height: calc(5 * 1.5em);
+  max-height: calc(5 * 1lh);
+  min-height: 1.5em;
+  min-height: 1lh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* vertical drags scroll the text; horizontal drags are not a native
+     gesture here, so they still reach the JS card-swipe handler */
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 6px; /* room for the thin scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.why::-webkit-scrollbar { width: 4px; }
+.why::-webkit-scrollbar-track { background: transparent; }
+.why::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+.why:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+/* only a description that actually overflows contains its overscroll,
+   so pull-to-refresh can still chain from a short one */
+.why.is-scrollable {
+  overscroll-behavior-y: contain;
+  overscroll-behavior-x: none;
+}
+/* fade the edge there is more text beyond (classes set from JS) */
+.why.fade-bottom {
+  mask-image: linear-gradient(to bottom, black calc(100% - 18px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 18px), transparent);
+}
+.why.fade-top {
+  mask-image: linear-gradient(to bottom, transparent, black 18px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 18px);
+}
+.why.fade-top.fade-bottom {
+  mask-image: linear-gradient(to bottom, transparent, black 18px, black calc(100% - 18px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 18px, black calc(100% - 18px), transparent);
+}
+/* standalone PWA: the shell/deck use touch-action:none so JS sees the
+   pull; a short description must not hand vertical drags to the
+   browser or pull-to-refresh starting on it would pointercancel.
+   A scrollable one keeps pan-y so the text itself scrolls. */
+.shell.ptr-enabled .why { touch-action: none; }
+.shell.ptr-enabled .why.is-scrollable { touch-action: pan-y; }
+@media (max-width: 640px) {
+  .why { max-height: calc(4 * 1.45em); max-height: calc(4 * 1lh); }
+}
+@media (max-height: 700px) {
+  .why { max-height: calc(2 * 1.5em); max-height: calc(2 * 1lh); }
+}
+@media (max-height: 560px) {
+  .why { max-height: 1.5em; max-height: 1lh; }
+}
+
+/* ---------- chrome text is not selectable ----------
+   Bottom bar first (labels/counts were getting selected on tap/drag);
+   same for the rest of the chrome and every button. Search input,
+   review textarea and modal body text stay selectable. */
+.bottom-nav, .bottom-nav *,
+.header, .counter-row, .platforms,
+button {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}

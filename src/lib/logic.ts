@@ -17,6 +17,32 @@ export interface SeriesItem {
   status: Status;
   watchedThroughSeason: number | null;
   review: { rating: number | null; comment: string } | null;
+  rtScore: number | null;
+  metacriticScore: number | null;
+  imdbScore: number | null;
+  trackflixAverage: number | null;
+  trackflixReviewCount: number;
+}
+
+/** Current badge year in America/New_York (rolls over automatically). */
+export function currentBadgeYear(now: Date = new Date()): number {
+  return Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      year: "numeric",
+    }).format(now),
+  );
+}
+
+/** newSeason means "new season in the stored badge year". Once the
+ *  calendar rolls past it, the badge hides until a refresh re-flags
+ *  titles for the new year — it never relabels last year's badge. */
+export function effectiveNewSeason(
+  newSeason: boolean,
+  storedBadgeYear: number | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  return newSeason && storedBadgeYear === currentBadgeYear(now);
 }
 
 export const PLATFORMS: { key: string; label: string }[] = [
@@ -96,9 +122,10 @@ export function watchUrl(s: Pick<SeriesItem, "platform" | "title">): string {
     case "netflix":
       return `https://www.netflix.com/search?q=${q}`;
     case "prime":
-      return `https://www.amazon.com/s?k=${q}&i=instant-video`;
+      // Prime Video itself, not Amazon shopping search.
+      return `https://www.primevideo.com/search?phrase=${q}`;
     case "max":
-      return `https://play.max.com/search?q=${q}`;
+      return `https://play.hbomax.com/search?q=${q}`;
     case "apple":
       return `https://tv.apple.com/search?term=${q}`;
     case "disney":

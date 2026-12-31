@@ -26,6 +26,11 @@ function item(partial: Partial<SeriesItem>): SeriesItem {
     status: null,
     watchedThroughSeason: null,
     review: null,
+    rtScore: null,
+    metacriticScore: null,
+    imdbScore: null,
+    trackflixAverage: null,
+    trackflixReviewCount: 0,
     ...partial,
   };
 }
@@ -137,6 +142,13 @@ describe("badges, search, watch urls", () => {
       expect(url).toContain("The%20Pitt");
       expect(url.startsWith("https://")).toBe(true);
     }
+    // Prime opens Prime Video search, never Amazon shopping.
+    expect(watchUrl({ platform: "prime", title: "The Pitt" })).toBe(
+      "https://www.primevideo.com/search?phrase=The%20Pitt",
+    );
+    expect(watchUrl({ platform: "max", title: "The Pitt" })).toBe(
+      "https://play.hbomax.com/search?q=The%20Pitt",
+    );
   });
 });
 
@@ -204,5 +216,34 @@ describe("catalog settings",()=>{
     expect(validateSettings({...DEFAULT_SETTINGS,enabledServices:[]}).ok).toBe(false);
     expect(validateSettings({...DEFAULT_SETTINGS,enabledServices:["hulu"]}).ok).toBe(false);
     expect(validateSettings({...DEFAULT_SETTINGS,minYear:null}).ok).toBe(true);
+  });
+});
+
+import { normalizeTheme, resolveTheme, DEFAULT_THEME } from "../src/lib/theme";
+describe("theme", () => {
+  it("defaults to auto and resolves against system", () => {
+    expect(DEFAULT_THEME).toBe("auto");
+    expect(normalizeTheme(undefined)).toBe("auto");
+    expect(normalizeTheme("bogus")).toBe("auto");
+    expect(resolveTheme("auto", true)).toBe("dark");
+    expect(resolveTheme("auto", false)).toBe("light");
+    expect(resolveTheme("dark", false)).toBe("dark");
+    expect(resolveTheme("light", true)).toBe("light");
+  });
+});
+
+import { currentBadgeYear, effectiveNewSeason } from "../src/lib/logic";
+describe("badge year rollover", () => {
+  it("uses America/New_York year", () => {
+    // 2027-01-01T04:30Z is still 2026 in New York
+    expect(currentBadgeYear(new Date("2027-01-01T04:30:00Z"))).toBe(2026);
+    expect(currentBadgeYear(new Date("2027-01-01T05:30:00Z"))).toBe(2027);
+  });
+  it("hides stale-year new-season badges, shows current-year", () => {
+    const jan2027 = new Date("2027-06-01T12:00:00Z");
+    expect(effectiveNewSeason(true, 2026, jan2027)).toBe(false);
+    expect(effectiveNewSeason(true, 2027, jan2027)).toBe(true);
+    expect(effectiveNewSeason(false, 2027, jan2027)).toBe(false);
+    expect(effectiveNewSeason(true, null, jan2027)).toBe(false);
   });
 });

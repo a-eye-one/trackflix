@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { checkCatalogAdmin } from "@/lib/admin-guard";
 import { getStateForUser } from "@/lib/state";
+import { currentBadgeYear } from "@/lib/logic";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,21 @@ interface CatalogEntry {
   newSeason2026?: boolean;
   newSeason?: boolean;
   newSeasonLabel?: string | null;
+  rtScore?: number | null;
+  metacriticScore?: number | null;
+  imdbScore?: number | null;
+}
+
+function validScore(v: unknown, min: number, max: number, int: boolean): boolean {
+  return (
+    v === undefined ||
+    v === null ||
+    (typeof v === "number" &&
+      Number.isFinite(v) &&
+      v >= min &&
+      v <= max &&
+      (!int || Number.isInteger(v)))
+  );
 }
 
 const PLATFORMS = ["netflix", "prime", "max", "apple", "disney", "starz"];
@@ -39,7 +55,10 @@ function validEntry(e: unknown): e is CatalogEntry {
     Number.isInteger(x.seasonCount) &&
     x.seasonCount >= 1 &&
     typeof x.seasonsLabel === "string" &&
-    typeof x.why === "string"
+    typeof x.why === "string" &&
+    validScore(x.rtScore, 0, 100, true) &&
+    validScore(x.metacriticScore, 0, 100, true) &&
+    validScore(x.imdbScore, 0, 10, false)
   );
 }
 
@@ -97,6 +116,12 @@ export async function POST(req: Request) {
       why: e.why,
       newSeason: e.newSeason ?? e.newSeason2026 ?? false,
       newSeasonLabel: e.newSeasonLabel ?? null,
+      // Only overwrite ratings when supplied; omitted = preserve DB value.
+      ...(e.rtScore !== undefined ? { rtScore: e.rtScore } : {}),
+      ...(e.metacriticScore !== undefined
+        ? { metacriticScore: e.metacriticScore }
+        : {}),
+      ...(e.imdbScore !== undefined ? { imdbScore: e.imdbScore } : {}),
     };
     const existing = await prisma.series.findUnique({ where: { id: e.id } });
     if (existing) {
@@ -108,14 +133,16 @@ export async function POST(req: Request) {
     }
   }
 
+  // Refresh job sets badgeYear to the current year; omitted = current
+  // America/New_York year, so New-in-<year> rolls over automatically.
   const badgeYear =
     typeof body.badgeYear === "number" && Number.isInteger(body.badgeYear)
       ? body.badgeYear
-      : undefined;
+      : currentBadgeYear();
   await prisma.catalogMeta.upsert({
     where: { id: 1 },
-    update: { lastRefreshedAt: new Date(), ...(badgeYear ? { badgeYear } : {}) },
-    create: { id: 1, lastRefreshedAt: new Date(), badgeYear: badgeYear ?? new Date().getFullYear() },
+    update: { lastRefreshedAt: new Date(), badgeYear },
+    create: { id: 1, lastRefreshedAt: new Date(), badgeYear },
   });
 
   return NextResponse.json({

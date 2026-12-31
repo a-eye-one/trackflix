@@ -18,6 +18,12 @@ import {
 } from "@/lib/logic";
 import type { TrackflixState } from "@/lib/state";
 import Brand from "@/components/Brand";
+import {
+  applyTheme,
+  normalizeTheme,
+  THEME_STORAGE_KEY,
+  type ThemePref,
+} from "@/lib/theme";
 
 async function postJson(url: string, body: unknown): Promise<TrackflixState> {
   const res = await fetch(url, {
@@ -34,12 +40,76 @@ function Stars({ rating }: { rating: number }) {
   return (
     <span className="stars" aria-label={`${rating} out of 10`}>
       {Array.from({ length: 10 }, (_, i) => (
-        <span key={i} className={i < rating ? "" : "off"}>★</span>
+        <span key={i} className={i < Math.round(rating) ? "" : "off"}>★</span>
       ))}
     </span>
   );
 }
 
+function EyeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="1.15" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Popup with every rating: mine, RT / Metacritic / IMDb, Trackflix average. */
+function RatingsModal({ series, onClose }: { series: SeriesItem; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const platformRows: { label: string; value: string }[] = [
+    { label: "Rotten Tomatoes", value: series.rtScore !== null ? `${series.rtScore}%` : "—" },
+    { label: "Metacritic", value: series.metacriticScore !== null ? `${series.metacriticScore}/100` : "—" },
+    { label: "IMDb", value: series.imdbScore !== null ? `${series.imdbScore.toFixed(1)}/10` : "—" },
+  ];
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal ratings-modal" role="dialog" aria-modal="true"
+        aria-label={`Ratings for ${series.title}`} onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="ratings-close-x" aria-label="Close ratings" onClick={onClose}>×</button>
+        <h3>{series.title}</h3>
+        <p className="sub">All ratings</p>
+        <div className="ratings-rows">
+          <div className="ratings-row">
+            <span>Your rating</span>
+            {series.review?.rating != null ? (
+              <span className="ratings-avg-value">
+                <Stars rating={series.review.rating} />
+                <strong>{series.review.rating}/10</strong>
+              </span>
+            ) : <strong>Not rated yet</strong>}
+          </div>
+          {series.review?.comment && <p className="ratings-comment">“{series.review.comment}”</p>}
+          {platformRows.map((r) => (
+            <div className="ratings-row" key={r.label}>
+              <span>{r.label}</span>
+              <strong>{r.value}</strong>
+            </div>
+          ))}
+          <div className="ratings-row trackflix-avg">
+            <span>Trackflix average</span>
+            {series.trackflixAverage !== null ? (
+              <span className="ratings-avg-value">
+                <Stars rating={series.trackflixAverage} />
+                <strong>
+                  {series.trackflixAverage.toFixed(1)}/10 · {series.trackflixReviewCount}{" "}
+                  {series.trackflixReviewCount === 1 ? "rating" : "ratings"}
+                </strong>
+              </span>
+            ) : <strong>No ratings yet</strong>}
+          </div>
+        </div>
+        <button type="button" className="about-close ratings-close" onClick={onClose}>Close</button>
+      </div>
+    </div>
+  );
+}
 
 /** iOS/Safari-style activity indicator: 12 grey spokes. During a pull
  *  the spokes light up proportionally to progress; while refreshing
@@ -62,6 +132,59 @@ function PtrSpinner({ progress, spinning }: { progress: number; spinning: boolea
         />
       ))}
     </svg>
+  );
+}
+
+/** Series description: same footprint the line-clamp used to give it,
+ *  but a long text scrolls inside its own area instead of being cut
+ *  off. Fade edges (only while there is more to scroll that way) and
+ *  a thin scrollbar hint that it scrolls. Vertical touch scrolls the
+ *  text (touch-action: pan-y in CSS); horizontal drags still reach
+ *  the deck swipe handler. */
+function WhyText({ text, title, interactive }: { text: string; title: string; interactive: boolean }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [edges, setEdges] = useState({ scrollable: false, atTop: true, atBottom: true });
+  const update = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const scrollable = el.scrollHeight > el.clientHeight + 1;
+    const next = {
+      scrollable,
+      atTop: el.scrollTop <= 2,
+      atBottom: el.scrollTop >= el.scrollHeight - el.clientHeight - 2,
+    };
+    setEdges((prev) =>
+      prev.scrollable === next.scrollable && prev.atTop === next.atTop && prev.atBottom === next.atBottom
+        ? prev
+        : next,
+    );
+  }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollTop = 0; // a new series starts at the top of its description
+    update();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [text, update]);
+  const className = [
+    "why",
+    edges.scrollable ? "is-scrollable" : "",
+    edges.scrollable && !edges.atTop ? "fade-top" : "",
+    edges.scrollable && !edges.atBottom ? "fade-bottom" : "",
+  ].filter(Boolean).join(" ");
+  return (
+    <p
+      ref={ref}
+      className={className}
+      tabIndex={interactive ? 0 : -1}
+      role="region"
+      aria-label={`Description of ${title}`}
+      onScroll={update}
+    >
+      {text}
+    </p>
   );
 }
 
@@ -89,12 +212,14 @@ function SeriesCard({
   interactive,
   onMutate,
   onReview,
+  onShowRatings,
 }: {
   series: SeriesItem;
   badgeYear: number;
   interactive: boolean;
   onMutate: (url: string, body: unknown) => void;
   onReview: (s: SeriesItem) => void;
+  onShowRatings: (s: SeriesItem) => void;
 }) {
   const through = series.watchedThroughSeason ?? 0;
   const partial = through > 0 && through < series.seasonCount;
@@ -132,24 +257,35 @@ function SeriesCard({
           </>
         )}
       </p>
-      <p className="why">{series.why}</p>
+      <WhyText text={series.why} title={series.title} interactive={interactive} />
 
-      {series.review && (series.review.rating !== null || series.review.comment) && (
-        <div className="review-strip">
-          {series.review.rating !== null && (
-            <div className="review-strip-row">
-              <Stars rating={series.review.rating} />
-              <span className="review-score">{series.review.rating}/10</span>
-            </div>
-          )}
-          {(series.review.rating !== null || series.review.comment) && (
-            <div className="review-label">YOUR REVIEW</div>
-          )}
-          {series.review.comment && (
-            <p className="comment">“{series.review.comment}”</p>
-          )}
+      <div className="review-strip">
+        <div className="review-label-row">
+          <div className="review-label">YOUR REVIEW</div>
+          <button
+            type="button"
+            className="ratings-eye"
+            aria-label={`See all ratings for ${series.title}`}
+            title="See all ratings"
+            disabled={!interactive}
+            tabIndex={tab}
+            onClick={() => onShowRatings(series)}
+          >
+            <EyeIcon />
+          </button>
         </div>
-      )}
+        {series.review?.rating != null ? (
+          <div className="review-strip-row">
+            <Stars rating={series.review.rating} />
+            <span className="review-score">{series.review.rating}/10</span>
+          </div>
+        ) : (
+          <div className="review-none">Not rated yet</div>
+        )}
+        {series.review?.comment && (
+          <p className="comment">“{series.review.comment}”</p>
+        )}
+      </div>
 
       <div className="card-spacer" />
 
@@ -244,6 +380,80 @@ function SeriesCard({
   );
 }
 
+const THEME_OPTIONS: { value: ThemePref; label: string; icon: React.ReactNode }[] = [
+  {
+    value: "dark",
+    label: "Dark theme",
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+    ),
+  },
+  {
+    value: "light",
+    label: "Light theme",
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="1.8" /><g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19" /></g></svg>
+    ),
+  },
+  {
+    value: "auto",
+    label: "Auto theme (follow system)",
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" /></svg>
+    ),
+  },
+];
+
+function ThemeRow() {
+  const [pref, setPref] = useState<ThemePref>(() =>
+    typeof document === "undefined"
+      ? "auto"
+      : normalizeTheme(document.documentElement.dataset.themePref),
+  );
+
+  useEffect(() => {
+    applyTheme(pref);
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onSystem = () => { if (pref === "auto") applyTheme("auto"); };
+    mq.addEventListener("change", onSystem);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === THEME_STORAGE_KEY) setPref(normalizeTheme(e.newValue));
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      mq.removeEventListener("change", onSystem);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [pref]);
+
+  const choose = (value: ThemePref) => {
+    setPref(value);
+    try { localStorage.setItem(THEME_STORAGE_KEY, value); } catch { /* private mode */ }
+    applyTheme(value);
+  };
+
+  return (
+    <div className="theme-row">
+      <span className="theme-label" id="theme-label">Theme</span>
+      <div className="theme-btns" role="group" aria-labelledby="theme-label">
+        {THEME_OPTIONS.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            className={`theme-btn${pref === o.value ? " active" : ""}`}
+            aria-label={o.label}
+            aria-pressed={pref === o.value}
+            title={o.label}
+            onClick={() => choose(o.value)}
+          >
+            {o.icon}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function TrackflixApp({
   initialState,
   signOutAction,
@@ -264,6 +474,7 @@ export default function TrackflixApp({
   const [toast, setToast] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [ratingsFor, setRatingsFor] = useState<SeriesItem | null>(null);
   const [barsVisible, setBarsVisible] = useState(true);
   const [standalone, setStandalone] = useState(false);
   const [pullY, setPullY] = useState(0);
@@ -387,7 +598,7 @@ export default function TrackflixApp({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (reviewing) return;
+      if (reviewing || ratingsFor || aboutOpen) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
       if (e.key === "ArrowRight") go(1);
@@ -395,7 +606,7 @@ export default function TrackflixApp({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, reviewing]);
+  }, [go, reviewing, ratingsFor, aboutOpen]);
 
   async function mutate(url: string, body: unknown) {
     try {
@@ -456,13 +667,16 @@ export default function TrackflixApp({
     }
   }
   function onShellPointerDown(e: React.PointerEvent) {
-    if (!standalone || refreshing || reviewing || menuOpen) return;
+    if (!standalone || refreshing || reviewing || ratingsFor || aboutOpen || menuOpen) return;
     if (e.pointerType === "mouse") return;
     const target = e.target as HTMLElement;
     // Only exclude true chrome/text entry. Card buttons, season pills and
     // filter pills must still start a pull (click is suppressed if the
     // pull activates), otherwise most of the card is a dead zone.
     if (target.closest("input, textarea, .bottom-nav, .modal-backdrop, .avatar-wrap")) return;
+    // A scrollable description owns vertical drags that start on it;
+    // pull-to-refresh still starts anywhere else on the card.
+    if (target.closest(".why.is-scrollable")) return;
     pull.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, active: false };
   }
   function onShellPointerMove(e: React.PointerEvent) {
@@ -625,6 +839,7 @@ export default function TrackflixApp({
               {state.isAdmin && (
                 <a className="menu-item menu-link" role="menuitem" href="/admin">Admin</a>
               )}
+              <ThemeRow />
               <button className="menu-item" role="menuitem" onClick={() => { setMenuOpen(false); setAboutOpen(true); }}>
                 About
               </button>
@@ -726,6 +941,7 @@ export default function TrackflixApp({
                     interactive={isCurrent && !settling}
                     onMutate={mutate}
                     onReview={setReviewing}
+                    onShowRatings={setRatingsFor}
                   />
                 </article>
               );
@@ -788,6 +1004,13 @@ export default function TrackflixApp({
             <button className="about-close" onClick={() => setAboutOpen(false)}>Close</button>
           </div>
         </div>
+      )}
+
+      {ratingsFor && (
+        <RatingsModal
+          series={state.series.find((x) => x.id === ratingsFor.id) ?? ratingsFor}
+          onClose={() => setRatingsFor(null)}
+        />
       )}
 
       {reviewing && (
