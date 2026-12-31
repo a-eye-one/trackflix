@@ -1453,3 +1453,15 @@ html, body { background: linear-gradient(180deg, #fdfcf8 0%, #faf8f2 45%, #f1eee
 :root[data-theme="dark"] .shell::after { background:linear-gradient(180deg, rgba(11,11,16,0), rgba(11,11,16,.85)); }
 :root[data-theme="dark"] .card { background: linear-gradient(165deg,#1d1d26,#16161d 65%,#121218); border-color:rgba(255,255,255,.06); box-shadow:0 24px 55px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06); }
 :root[data-theme="dark"] .bottom-nav { background:linear-gradient(180deg,rgba(34,34,44,.88),rgba(24,24,32,.82)); }
+
+/* Daniel follow-up: ONE continuous viewport gradient, no section bands */
+.shell::after { content:none !important; background:none !important; }
+html, body, .shell, .deck, .deck-scroll, .bottom-spacer, .chrome { background:transparent !important; }
+body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:linear-gradient(180deg,#fefdfa 0%,#faf8f1 38%,#f3f0e7 72%,#ede9dd 100%); }
+.header { background:transparent !important; border-bottom:none !important; box-shadow:none !important; backdrop-filter:none !important; }
+.deck, .deck-scroll { overflow-clip-margin:90px; }
+.card { background:linear-gradient(165deg,#fff,#fffdf8 55%,#f8f5ee) !important; box-shadow:0 34px 70px rgba(74,62,38,.28),0 10px 26px rgba(74,62,38,.18),0 2px 6px rgba(74,62,38,.12),inset 0 1px 0 #fff !important; }
+.bottom-nav { background:rgba(255,255,255,.72) !important; box-shadow:0 18px 42px rgba(74,62,38,.22),inset 0 1px 0 #fff !important; }
+:root[data-theme="dark"] body::before { background:linear-gradient(180deg,#16161f,#101016 55%,#0a0a0f); }
+:root[data-theme="dark"] .card { background:linear-gradient(165deg,#20202a,#17171f 60%,#121218) !important; box-shadow:0 34px 70px rgba(0,0,0,.65),0 10px 26px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07) !important; }
+:root[data-theme="dark"] .bottom-nav { background:rgba(30,30,40,.72) !important; }
