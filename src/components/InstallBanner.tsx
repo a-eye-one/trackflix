@@ -6,12 +6,12 @@ type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ out
 function instructions(ua: string): { title: string; steps: string[] } {
   const ios = /iphone|ipad|ipod/i.test(ua);
   const android = /android/i.test(ua);
-  if (ios && /crios/i.test(ua)) return { title: "Install on iPhone/iPad (Chrome)", steps: ["Tap the Share icon in Chrome's address bar.", "Scroll down and tap “Add to Home Screen”.", "Tap “Add” — Trackflix opens like an app."] };
+  if (ios && /crios/i.test(ua)) return { title: "Install on iPhone/iPad (Chrome)", steps: ["Tap the … (three dots) at the bottom right of Chrome.", "Tap “Share…” in that menu.", "Scroll down in the share sheet and tap “Add to Home Screen”.", "Tap “Add” at the top right."] };
   if (ios && /fxios/i.test(ua)) return { title: "Install on iPhone/iPad (Firefox)", steps: ["Open this page in Safari for the smoothest install.", "In Safari, tap Share, then “Add to Home Screen”.", "Tap “Add”."] };
-  if (ios) return { title: "Install on iPhone/iPad (Safari)", steps: ["Tap the Share button at the bottom of Safari.", "Scroll down and tap “Add to Home Screen”.", "Tap “Add” — Trackflix opens like an app."] };
-  if (android && /firefox/i.test(ua)) return { title: "Install on Android (Firefox)", steps: ["Tap the ⋮ menu.", "Tap “Install” or “Add to Home screen”.", "Confirm “Install”."] };
-  if (android && /samsungbrowser/i.test(ua)) return { title: "Install on Android (Samsung Internet)", steps: ["Tap the ☰ menu.", "Tap “Add page to”, then “Home screen”.", "Tap “Add”."] };
-  if (android) return { title: "Install on Android", steps: ["Tap the ⋮ menu in Chrome.", "Tap “Install app” or “Add to Home screen”.", "Confirm “Install”."] };
+  if (ios) return { title: "Install on iPhone/iPad (Safari)", steps: ["Tap the … (three dots) next to Safari's address bar.", "Tap “Share” in that menu.", "Scroll down in the share sheet and tap “Add to Home Screen”.", "Tap “Add” at the top right."] };
+  if (android && /firefox/i.test(ua)) return { title: "Install on Android (Firefox)", steps: ["Tap the ⋮ (three dots) at the top right of Firefox.", "Tap “Install” (or “Add to Home screen” if Install is not shown).", "Tap “Add” / “Install” to confirm."] };
+  if (android && /samsungbrowser/i.test(ua)) return { title: "Install on Android (Samsung Internet)", steps: ["Tap the ☰ (three lines) at the bottom right of Samsung Internet.", "Tap “Add page to”.", "Tap “Home screen”, then “Add”."] };
+  if (android) return { title: "Install on Android", steps: ["Tap the ⋮ (three dots) at the top right of Chrome.", "Tap “Install app” (or “Add to Home screen”).", "Tap “Install” to confirm."] };
   if (/edg/i.test(ua)) return { title: "Install on desktop (Edge)", steps: ["Click the install icon in the address bar, or ⋯ menu → Apps.", "Choose “Install Trackflix”."] };
   return { title: "Install Trackflix", steps: ["Click the install icon in the address bar if shown.", "Otherwise open the browser menu and choose “Install app” / “Add to Home screen”."] };
 }
