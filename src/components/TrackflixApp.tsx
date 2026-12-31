@@ -211,7 +211,7 @@ function SeriesCard({
   series: SeriesItem;
   badgeYear: number;
   interactive: boolean;
-  onMutate: (url: string, body: unknown) => void;
+  onMutate: (url: string, body: unknown) => Promise<void>;
   onReview: (s: SeriesItem) => void;
   onShowRatings: (s: SeriesItem) => void;
 }) {
@@ -323,7 +323,7 @@ function SeriesCard({
 
       <div className="card-bottom">
         <button
-          className="review-btn"
+          className={`review-btn${review ? " has-review" : ""}`}
           disabled={!interactive}
           tabIndex={tab}
           onClick={() => onReview(series)}
@@ -344,7 +344,7 @@ function SeriesCard({
           ✕ Nope
         </button>
         <a
-          className="watch-btn"
+          className={`watch-btn${watching ? " watching" : ""}`}
           href={watchUrl(series)}
           target="_blank"
           rel="noopener noreferrer"
