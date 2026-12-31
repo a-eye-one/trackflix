@@ -4,7 +4,10 @@
     "next": "^15.5.0",
     "next-auth": "5.0.0-beta.32",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "@neondatabase/serverless": "^1.0.0",
+    "@prisma/adapter-neon": "^6.19.0",
+    "ws": "^8.18.0"
   },
   "description": "Trackflix — discover and track great series. Multi-tenant, Google-authenticated.",
   "devDependencies": {
@@ -12,6 +15,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/ws": "^8.5.4",
     "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.31",
     "prisma": "^6.19.0",
