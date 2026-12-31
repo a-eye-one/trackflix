@@ -219,7 +219,7 @@ function SeriesCard({
   const partial = through > 0 && through < series.seasonCount;
   const fullyWatched =
     series.status === "watched" && (through === 0 || through >= series.seasonCount);
-  const tab = interactive ? undefined : -1;
+  const tab = interactive ? undefined : -1; const [pendingSeason, setPendingSeason] = useState<number | null>(null);
   return (
     <div className="card-inner">
       <div className="card-top">
@@ -302,17 +302,12 @@ function SeriesCard({
           {Array.from({ length: series.seasonCount }, (_, i) => i + 1).map((n) => (
             <button
               key={n}
-              className={`season-pill${series.watchedThroughSeason === n ? " active" : series.watchedThroughSeason && n < series.watchedThroughSeason ? " done" : ""}`}
-              aria-pressed={series.watchedThroughSeason === n}
+              className={`season-pill${series.watchedThroughSeason === n ? " active" : series.watchedThroughSeason && n < series.watchedThroughSeason ? " done" : ""}${pendingSeason === n ? (series.watchedThroughSeason === n ? " pending-clear" : " pending") : ""}`}
+              aria-pressed={series.watchedThroughSeason === n} aria-busy={pendingSeason === n}
               disabled={!interactive}
               tabIndex={tab}
-              onClick={() =>
-                onMutate("/api/marks", {
-                  seriesId: series.id,
-                  action: "setSeason",
-                  season: series.watchedThroughSeason === n ? null : n,
-                })
-              }
+              onClick={async () => { setPendingSeason(n); try { await onMutate("/api/marks", { seriesId: series.id, action: "setSeason",
+                  season: series.watchedThroughSeason === n ? null : n, }); } finally { setPendingSeason(null); } }}
             >
               S{n}
               {n === series.seasonCount ? " · All" : ""}
