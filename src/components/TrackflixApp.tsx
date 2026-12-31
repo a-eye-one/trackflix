@@ -18,6 +18,12 @@ import {
 } from "@/lib/logic";
 import type { TrackflixState } from "@/lib/state";
 import Brand from "@/components/Brand";
+import {
+  applyTheme,
+  normalizeTheme,
+  THEME_STORAGE_KEY,
+  type ThemePref,
+} from "@/lib/theme";
 
 async function postJson(url: string, body: unknown): Promise<TrackflixState> {
   const res = await fetch(url, {
@@ -34,9 +40,65 @@ function Stars({ rating }: { rating: number }) {
   return (
     <span className="stars" aria-label={`${rating} out of 10`}>
       {Array.from({ length: 10 }, (_, i) => (
-        <span key={i} className={i < rating ? "" : "off"}>★</span>
+        <span key={i} className={i < Math.round(rating) ? "" : "off"}>★</span>
       ))}
     </span>
+  );
+}
+
+/** Expandable ratings: RT / Metacritic / IMDb + Trackflix user average. */
+function RatingsDetails({ series, interactive }: { series: SeriesItem; interactive: boolean }) {
+  const [open, setOpen] = useState(false);
+  const rows: { label: string; value: string }[] = [
+    { label: "Rotten Tomatoes", value: series.rtScore !== null ? `${series.rtScore}%` : "—" },
+    { label: "Metacritic", value: series.metacriticScore !== null ? `${series.metacriticScore}/100` : "—" },
+    { label: "IMDb", value: series.imdbScore !== null ? `${series.imdbScore.toFixed(1)}/10` : "—" },
+  ];
+  return (
+    <div className="ratings-details">
+      <button
+        type="button"
+        className="ratings-toggle"
+        aria-expanded={open}
+        disabled={!interactive}
+        tabIndex={interactive ? undefined : -1}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span>Ratings</span>
+        {series.trackflixAverage !== null && (
+          <span className="ratings-summary">
+            ★ {series.trackflixAverage.toFixed(1)} on Trackflix
+          </span>
+        )}
+        <svg className={`ratings-chevron${open ? " open" : ""}`} viewBox="0 0 24 24" aria-hidden>
+          <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div className="ratings-rows">
+          {rows.map((r) => (
+            <div className="ratings-row" key={r.label}>
+              <span>{r.label}</span>
+              <strong>{r.value}</strong>
+            </div>
+          ))}
+          <div className="ratings-row trackflix-avg">
+            <span>Trackflix average</span>
+            {series.trackflixAverage !== null ? (
+              <span className="ratings-avg-value">
+                <Stars rating={series.trackflixAverage} />
+                <strong>
+                  {series.trackflixAverage.toFixed(1)}/10 · {series.trackflixReviewCount}{" "}
+                  {series.trackflixReviewCount === 1 ? "rating" : "ratings"}
+                </strong>
+              </span>
+            ) : (
+              <strong>No ratings yet</strong>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -134,22 +196,23 @@ function SeriesCard({
       </p>
       <p className="why">{series.why}</p>
 
-      {series.review && (series.review.rating !== null || series.review.comment) && (
-        <div className="review-strip">
-          {series.review.rating !== null && (
-            <div className="review-strip-row">
-              <Stars rating={series.review.rating} />
-              <span className="review-score">{series.review.rating}/10</span>
-            </div>
-          )}
-          {(series.review.rating !== null || series.review.comment) && (
+      <div className="review-strip">
+        {series.review && (series.review.rating !== null || series.review.comment) && (
+          <>
+            {series.review.rating !== null && (
+              <div className="review-strip-row">
+                <Stars rating={series.review.rating} />
+                <span className="review-score">{series.review.rating}/10</span>
+              </div>
+            )}
             <div className="review-label">YOUR REVIEW</div>
-          )}
-          {series.review.comment && (
-            <p className="comment">“{series.review.comment}”</p>
-          )}
-        </div>
-      )}
+            {series.review.comment && (
+              <p className="comment">“{series.review.comment}”</p>
+            )}
+          </>
+        )}
+        <RatingsDetails series={series} interactive={interactive} />
+      </div>
 
       <div className="card-spacer" />
 
@@ -239,6 +302,80 @@ function SeriesCard({
         >
           ▶ Watch Now
         </a>
+      </div>
+    </div>
+  );
+}
+
+const THEME_OPTIONS: { value: ThemePref; label: string; icon: React.ReactNode }[] = [
+  {
+    value: "dark",
+    label: "Dark theme",
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+    ),
+  },
+  {
+    value: "light",
+    label: "Light theme",
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="1.8" /><g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19" /></g></svg>
+    ),
+  },
+  {
+    value: "auto",
+    label: "Auto theme (follow system)",
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" /></svg>
+    ),
+  },
+];
+
+function ThemeRow() {
+  const [pref, setPref] = useState<ThemePref>(() =>
+    typeof document === "undefined"
+      ? "auto"
+      : normalizeTheme(document.documentElement.dataset.themePref),
+  );
+
+  useEffect(() => {
+    applyTheme(pref);
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onSystem = () => { if (pref === "auto") applyTheme("auto"); };
+    mq.addEventListener("change", onSystem);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === THEME_STORAGE_KEY) setPref(normalizeTheme(e.newValue));
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      mq.removeEventListener("change", onSystem);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [pref]);
+
+  const choose = (value: ThemePref) => {
+    setPref(value);
+    try { localStorage.setItem(THEME_STORAGE_KEY, value); } catch { /* private mode */ }
+    applyTheme(value);
+  };
+
+  return (
+    <div className="theme-row">
+      <span className="theme-label" id="theme-label">Theme</span>
+      <div className="theme-btns" role="group" aria-labelledby="theme-label">
+        {THEME_OPTIONS.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            className={`theme-btn${pref === o.value ? " active" : ""}`}
+            aria-label={o.label}
+            aria-pressed={pref === o.value}
+            title={o.label}
+            onClick={() => choose(o.value)}
+          >
+            {o.icon}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -625,6 +762,7 @@ export default function TrackflixApp({
               {state.isAdmin && (
                 <a className="menu-item menu-link" role="menuitem" href="/admin">Admin</a>
               )}
+              <ThemeRow />
               <button className="menu-item" role="menuitem" onClick={() => { setMenuOpen(false); setAboutOpen(true); }}>
                 About
               </button>
