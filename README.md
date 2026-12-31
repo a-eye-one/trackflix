@@ -138,11 +138,17 @@ curl -X POST -H "Authorization: Bearer $CATALOG_ADMIN_TOKEN" \
 ```
 
 ```json
-{ "badgeYear": 2026, "series": [ { "id": "severance", "title": "Severance",
+{ "badgeYear": 2027, "series": [ { "id": "severance", "title": "Severance",
   "platform": "apple", "platformLabel": "Apple TV", "genre": "Sci-fi thriller",
   "years": "2022–", "seasonCount": 2, "seasonsLabel": "2 seasons",
-  "why": "…", "newSeason2026": false, "newSeasonLabel": null } ] }
+  "why": "…", "newSeason": true, "newSeasonLabel": "Season 3 in 2027",
+  "rtScore": 97, "metacriticScore": 86, "imdbScore": 8.7 } ] }
 ```
 
 Upsert-only: additions and season/badge updates land, nothing is removed,
-and no user's marks or reviews are touched.
+and no user's marks or reviews are touched. `rtScore` (%), `metacriticScore`
+(/100) and `imdbScore` (/10) are nullable; omitted ratings are preserved.
+`newSeason` means a new season in `badgeYear`; omit `badgeYear` and it
+defaults to the current America/New_York year, so the "New in <year>" badge
+rolls over automatically and stale-year badges hide until re-flagged.
+Theme (dark/light/auto, auto default) is per-device in the avatar menu.
