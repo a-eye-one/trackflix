@@ -1409,78 +1409,31 @@ button {
 @media (max-width: 380px) {
   .ratings-modal .ratings-row { font-size: 12.5px; gap: 8px; padding: 9px 10px; }
 }
-/* ---------- light palette: identical to the Trackflix Space ----------
-   The Space's light variables already match the tokens at the top of
-   this file; its remaining light colors are hardcoded (and distinct
-   from --accent). Scope these to light so dark mode is untouched. */
-:root:not([data-theme="dark"]) {
-  --brand-red: #e50914;
-  --watched-solid-bg: #1db954;
-  --watched-solid-text: #06130a;
-  --star: #e8a020;
-  --shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
-}
-:root:not([data-theme="dark"]) .logo .flix { color: var(--brand-red); }
-:root:not([data-theme="dark"]) .badge.netflix,
-:root:not([data-theme="dark"]) .platform-pill.netflix.active { background: #e50914; border-color: #e50914; color: #ffffff; }
-:root:not([data-theme="dark"]) .badge.prime,
-:root:not([data-theme="dark"]) .platform-pill.prime.active { background: #00a8e1; border-color: #00a8e1; color: #032635; }
-:root:not([data-theme="dark"]) .badge.max,
-:root:not([data-theme="dark"]) .platform-pill.max.active { background: #8b5cf6; border-color: #8b5cf6; color: #ffffff; }
-:root:not([data-theme="dark"]) .badge.apple,
-:root:not([data-theme="dark"]) .platform-pill.apple.active { background: #a8a8b3; border-color: #a8a8b3; color: #141419; }
-:root:not([data-theme="dark"]) .badge.disney,
-:root:not([data-theme="dark"]) .platform-pill.disney.active { background: #3b82f6; border-color: #3b82f6; color: #ffffff; }
-:root:not([data-theme="dark"]) .badge.starz,
-:root:not([data-theme="dark"]) .platform-pill.starz.active { background: #0e7c86; border-color: #0e7c86; color: #ffffff; }
-:root:not([data-theme="dark"]) .watch-btn { background: var(--brand-red); border: 1px solid var(--brand-red); color: #ffffff; }
-:root:not([data-theme="dark"]) .watch-btn:hover { background: var(--brand-red); }
-:root:not([data-theme="dark"]) .btn-save { background: var(--brand-red); color: #ffffff; }
-:root:not([data-theme="dark"]) .bottom-nav button.active { color: var(--brand-red); }
-:root:not([data-theme="dark"]) .bottom-nav button.active .count { background: var(--brand-red); color: #ffffff; }
-:root:not([data-theme="dark"]) .toggle-btn.watched.active {
-  background: var(--watched-solid-bg); border-color: var(--watched-solid-bg);
-  color: var(--watched-solid-text);
-}
-:root:not([data-theme="dark"]) .season-pill.active {
-  background: var(--watched-solid-bg); border-color: var(--watched-solid-bg);
-  color: var(--watched-solid-text);
-}
-:root:not([data-theme="dark"]) .season-pill.done {
-  background: var(--watched-soft-bg); border-color: var(--watched-soft-bg);
-  color: var(--watched-soft-text);
-}
-:root:not([data-theme="dark"]) .review-strip .stars,
-:root:not([data-theme="dark"]) .ratings-avg-value .stars,
-:root:not([data-theme="dark"]) .star-picker button.on { color: var(--star); }
-:root:not([data-theme="dark"]) .star-picker button { color: var(--dim); opacity: 0.45; }
-:root:not([data-theme="dark"]) .star-picker button.on { opacity: 1; }
-:root:not([data-theme="dark"]) .modal-backdrop { background: rgba(0, 0, 0, 0.55); }
-:root:not([data-theme="dark"]) .modal { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3); }
-:root:not([data-theme="dark"]) .bottom-nav { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); }
-:root:not([data-theme="dark"]) .watch-btn.watching { background: var(--watching); border-color: var(--watching); color: #ffffff; }
-:root:not([data-theme="dark"]) .watch-btn.watching:hover { background: var(--watching); }
-:root:not([data-theme="dark"]) .review-btn.has-review {
-  background: var(--new-badge-bg); border-color: var(--new-badge-bg);
-  color: var(--new-badge-text);
 
-
+/* ---------- Nope button + Didn't Like tab back (5 tabs) ----------
+   Review / Nope / Watch Now share one compact row (same height as
+   before, so the description keeps its extra lines). No Watched
+   button — watched-through pills still set watched state. */
+.card-bottom .review-btn { flex: 0.95 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-bottom .watch-btn { flex: 1.25 1 0; min-width: 0; }
+.nope-btn {
+  flex: 0.8 1 0; min-width: 0; height: 42px; border-radius: 12px; padding: 0 6px;
+  background: var(--surface2); color: var(--dim);
+  border: 1px solid var(--border);
+  font-size: 13.5px; font-weight: 700; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
 }
-
-/* Season pill pending state: slightly darker than the actual active
-   color immediately on click; actual color once the server confirms. */
-.season-pill.pending {
-  background: color-mix(in srgb, var(--watched-soft-bg) 78%, black);
-  border-color: color-mix(in srgb, var(--watched-soft-bg) 78%, black);
-  color: var(--watched-soft-text);
+.nope-btn.active { background: var(--disliked); border-color: var(--disliked); color: #fff; }
+.nope-btn:disabled { opacity: 1; }
+/* five tabs: slightly smaller labels so Didn't Like fits */
+.bottom-nav .nav-label { font-size: 10.5px; }
+@media (max-width: 640px) {
+  .nope-btn { height: 42px; font-size: 13px; }
+  .bottom-nav .nav-label { font-size: 10px; }
 }
-:root:not([data-theme="dark"]) .season-pill.pending {
-  background: color-mix(in srgb, var(--watched-solid-bg) 86%, black);
-  border-color: color-mix(in srgb, var(--watched-solid-bg) 86%, black);
-  color: var(--watched-solid-text);
+@media (max-height: 700px) {
+  .nope-btn { height: 38px; font-size: 12.5px; }
 }
-.season-pill.pending-clear {
-  background: color-mix(in srgb, var(--surface2) 86%, black);
-  border-color: color-mix(in srgb, var(--surface2) 86%, black);
-  color: var(--dim);
+@media (max-height: 560px) {
+  .nope-btn { height: 35px; }
 }
