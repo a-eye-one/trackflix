@@ -1456,9 +1456,9 @@ html, body { background: linear-gradient(180deg, #fdfcf8 0%, #faf8f2 45%, #f1eee
 
 /* Daniel follow-up: ONE continuous viewport gradient, no section bands */
 .shell::after { content:none !important; background:none !important; }
-html, body, .shell, .deck, .deck-scroll, .bottom-spacer, .chrome { background:transparent !important; }
+html, body, .shell, .deck, .deck-scroll, .bottom-spacer, .chrome { background:var(--surface2) !important; }
 body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:linear-gradient(180deg,#fefdfa 0%,#faf8f1 38%,#f3f0e7 72%,#ede9dd 100%); }
-.header { background:transparent !important; border-bottom:none !important; box-shadow:none !important; backdrop-filter:none !important; }
+.header { background:var(--surface2) !important; border-bottom:none !important; box-shadow:none !important; backdrop-filter:none !important; }
 .deck, .deck-scroll { overflow-clip-margin:90px; }
 .card { background:linear-gradient(165deg,#fff,#fffdf8 55%,#f8f5ee) !important; box-shadow:0 34px 70px rgba(74,62,38,.28),0 10px 26px rgba(74,62,38,.18),0 2px 6px rgba(74,62,38,.12),inset 0 1px 0 #fff !important; }
 .bottom-nav { background:rgba(255,255,255,.72) !important; box-shadow:0 18px 42px rgba(74,62,38,.22),inset 0 1px 0 #fff !important; }
@@ -1480,3 +1480,10 @@ html,body { background:var(--bg) !important; }
 .card { background:var(--surface) !important; box-shadow:var(--shadow) !important; }
 .bottom-nav { background:var(--tabbar) !important; }
 :root[data-theme="dark"] { --bg:#0b0b0f; --surface:#16161c; --topbar:rgba(11,11,15,.88); --tabbar:rgba(22,22,28,.85); --shadow:0 18px 45px rgba(0,0,0,.5); }
+
+/* Search clear (×) button */
+.search-wrap{position:relative;margin-left:var(--gutter);margin-right:var(--gutter);flex:0 0 auto}
+.search-wrap .search{margin-left:0;margin-right:0;width:100%;padding-right:44px}
+.search-wrap .search::-webkit-search-cancel-button{display:none}
+.search-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:none;border-radius:50%;background:var(--surface2);color:var(--dim);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.search-clear:hover{color:var(--text)}
