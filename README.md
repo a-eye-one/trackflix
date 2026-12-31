@@ -33,8 +33,10 @@ the session user.
 - **Per user**: status (`watching` / `watched` / `disliked`),
   watched-through season (independent of status; partial progress stays in
   To Watch), and a review (1–10 stars and/or a ≤500-char comment).
-- **Lists**: To Watch (unwatched seasons remaining, not Watching/Didn't
-  Like), All, Watching, Watched, Didn't Like — swipeable card carousel
+- **Lists**: To Watch (unwatched seasons remaining, not Watching), All,
+  Watching, Watched — swipeable card carousel. Watched state is set with
+  the watched-through season pills; legacy "disliked" marks stay in the
+  database but are ignored by the UI.
   (always fits the phone screen, pull-to-refresh in the PWA) with search
   and platform filters.
 - **Ratings popup**: the eye button on your review card opens all ratings
