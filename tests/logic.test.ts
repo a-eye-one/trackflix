@@ -117,12 +117,13 @@ describe("list semantics", () => {
 });
 
 describe("badges, search, watch urls", () => {
-  it("progress badge wins over new badge", () => {
+  it("no watched-through badge; new badge shows instead", () => {
     const s = item({ watchedThroughSeason: 2, seasonCount: 5, newSeason: true });
     expect(statusBadge(s, 2026)).toEqual({
-      text: "WATCHED THROUGH S2 · S3 TO WATCH",
-      kind: "progress",
+      text: "★ NEW IN 2026",
+      kind: "new",
     });
+    expect(statusBadge(item({ watchedThroughSeason: 2, seasonCount: 5 }), 2026)).toBeNull();
   });
 
   it("fully watched badge (no Watched button anymore)", () => {

@@ -216,7 +216,6 @@ function SeriesCard({
   onShowRatings: (s: SeriesItem) => void;
 }) {
   const through = series.watchedThroughSeason ?? 0;
-  const partial = through > 0 && through < series.seasonCount;
   const fullyWatched =
     series.status === "watched" && (through === 0 || through >= series.seasonCount);
   const tab = interactive ? undefined : -1; const [pendingSeason, setPendingSeason] = useState<number | null>(null);
@@ -226,7 +225,7 @@ function SeriesCard({
         <h2>{series.title}</h2>
         <span className={`badge platform ${series.platform}`}>{series.platformLabel}</span>
       </div>
-      {(partial || series.newSeason || fullyWatched || series.status === "watching" || series.status === "disliked") && (
+      {(series.newSeason || fullyWatched || series.status === "watching" || series.status === "disliked") && (
         <div className="badges">
           {fullyWatched && <span className="badge progress">✓ WATCHED</span>}
           {series.status === "watching" && (
@@ -237,11 +236,6 @@ function SeriesCard({
           )}
           {series.newSeason && (
             <span className="badge new">★ NEW IN {badgeYear}</span>
-          )}
-          {partial && (
-            <span className="badge progress">
-              WATCHED THROUGH S{through} · S{through + 1} TO WATCH
-            </span>
           )}
         </div>
       )}
