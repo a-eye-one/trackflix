@@ -46,37 +46,47 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-/** Expandable ratings: RT / Metacritic / IMDb + Trackflix user average. */
-function RatingsDetails({ series, interactive }: { series: SeriesItem; interactive: boolean }) {
-  const [open, setOpen] = useState(false);
-  const rows: { label: string; value: string }[] = [
+function EyeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="1.15" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Popup with every rating: mine, RT / Metacritic / IMDb, Trackflix average. */
+function RatingsModal({ series, onClose }: { series: SeriesItem; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const platformRows: { label: string; value: string }[] = [
     { label: "Rotten Tomatoes", value: series.rtScore !== null ? `${series.rtScore}%` : "—" },
     { label: "Metacritic", value: series.metacriticScore !== null ? `${series.metacriticScore}/100` : "—" },
     { label: "IMDb", value: series.imdbScore !== null ? `${series.imdbScore.toFixed(1)}/10` : "—" },
   ];
   return (
-    <div className="ratings-details">
-      <button
-        type="button"
-        className="ratings-toggle"
-        aria-expanded={open}
-        disabled={!interactive}
-        tabIndex={interactive ? undefined : -1}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <span>Ratings</span>
-        {series.trackflixAverage !== null && (
-          <span className="ratings-summary">
-            ★ {series.trackflixAverage.toFixed(1)} on Trackflix
-          </span>
-        )}
-        <svg className={`ratings-chevron${open ? " open" : ""}`} viewBox="0 0 24 24" aria-hidden>
-          <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-      {open && (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal ratings-modal" role="dialog" aria-modal="true"
+        aria-label={`Ratings for ${series.title}`} onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="ratings-close-x" aria-label="Close ratings" onClick={onClose}>×</button>
+        <h3>{series.title}</h3>
+        <p className="sub">All ratings</p>
         <div className="ratings-rows">
-          {rows.map((r) => (
+          <div className="ratings-row">
+            <span>Your rating</span>
+            {series.review?.rating != null ? (
+              <span className="ratings-avg-value">
+                <Stars rating={series.review.rating} />
+                <strong>{series.review.rating}/10</strong>
+              </span>
+            ) : <strong>Not rated yet</strong>}
+          </div>
+          {series.review?.comment && <p className="ratings-comment">“{series.review.comment}”</p>}
+          {platformRows.map((r) => (
             <div className="ratings-row" key={r.label}>
               <span>{r.label}</span>
               <strong>{r.value}</strong>
@@ -92,16 +102,14 @@ function RatingsDetails({ series, interactive }: { series: SeriesItem; interacti
                   {series.trackflixReviewCount === 1 ? "rating" : "ratings"}
                 </strong>
               </span>
-            ) : (
-              <strong>No ratings yet</strong>
-            )}
+            ) : <strong>No ratings yet</strong>}
           </div>
         </div>
-      )}
+        <button type="button" className="about-close ratings-close" onClick={onClose}>Close</button>
+      </div>
     </div>
   );
 }
-
 
 /** iOS/Safari-style activity indicator: 12 grey spokes. During a pull
  *  the spokes light up proportionally to progress; while refreshing
@@ -151,12 +159,14 @@ function SeriesCard({
   interactive,
   onMutate,
   onReview,
+  onShowRatings,
 }: {
   series: SeriesItem;
   badgeYear: number;
   interactive: boolean;
   onMutate: (url: string, body: unknown) => void;
   onReview: (s: SeriesItem) => void;
+  onShowRatings: (s: SeriesItem) => void;
 }) {
   const through = series.watchedThroughSeason ?? 0;
   const partial = through > 0 && through < series.seasonCount;
@@ -197,21 +207,31 @@ function SeriesCard({
       <p className="why">{series.why}</p>
 
       <div className="review-strip">
-        {series.review && (series.review.rating !== null || series.review.comment) && (
-          <>
-            {series.review.rating !== null && (
-              <div className="review-strip-row">
-                <Stars rating={series.review.rating} />
-                <span className="review-score">{series.review.rating}/10</span>
-              </div>
-            )}
-            <div className="review-label">YOUR REVIEW</div>
-            {series.review.comment && (
-              <p className="comment">“{series.review.comment}”</p>
-            )}
-          </>
+        <div className="review-label-row">
+          <div className="review-label">YOUR REVIEW</div>
+          <button
+            type="button"
+            className="ratings-eye"
+            aria-label={`See all ratings for ${series.title}`}
+            title="See all ratings"
+            disabled={!interactive}
+            tabIndex={tab}
+            onClick={() => onShowRatings(series)}
+          >
+            <EyeIcon />
+          </button>
+        </div>
+        {series.review?.rating != null ? (
+          <div className="review-strip-row">
+            <Stars rating={series.review.rating} />
+            <span className="review-score">{series.review.rating}/10</span>
+          </div>
+        ) : (
+          <div className="review-none">Not rated yet</div>
         )}
-        <RatingsDetails series={series} interactive={interactive} />
+        {series.review?.comment && (
+          <p className="comment">“{series.review.comment}”</p>
+        )}
       </div>
 
       <div className="card-spacer" />
@@ -401,6 +421,7 @@ export default function TrackflixApp({
   const [toast, setToast] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [ratingsFor, setRatingsFor] = useState<SeriesItem | null>(null);
   const [barsVisible, setBarsVisible] = useState(true);
   const [standalone, setStandalone] = useState(false);
   const [pullY, setPullY] = useState(0);
@@ -524,7 +545,7 @@ export default function TrackflixApp({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (reviewing) return;
+      if (reviewing || ratingsFor || aboutOpen) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
       if (e.key === "ArrowRight") go(1);
@@ -532,7 +553,7 @@ export default function TrackflixApp({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, reviewing]);
+  }, [go, reviewing, ratingsFor, aboutOpen]);
 
   async function mutate(url: string, body: unknown) {
     try {
@@ -593,7 +614,7 @@ export default function TrackflixApp({
     }
   }
   function onShellPointerDown(e: React.PointerEvent) {
-    if (!standalone || refreshing || reviewing || menuOpen) return;
+    if (!standalone || refreshing || reviewing || ratingsFor || aboutOpen || menuOpen) return;
     if (e.pointerType === "mouse") return;
     const target = e.target as HTMLElement;
     // Only exclude true chrome/text entry. Card buttons, season pills and
@@ -864,6 +885,7 @@ export default function TrackflixApp({
                     interactive={isCurrent && !settling}
                     onMutate={mutate}
                     onReview={setReviewing}
+                    onShowRatings={setRatingsFor}
                   />
                 </article>
               );
@@ -926,6 +948,13 @@ export default function TrackflixApp({
             <button className="about-close" onClick={() => setAboutOpen(false)}>Close</button>
           </div>
         </div>
+      )}
+
+      {ratingsFor && (
+        <RatingsModal
+          series={state.series.find((x) => x.id === ratingsFor.id) ?? ratingsFor}
+          onClose={() => setRatingsFor(null)}
+        />
       )}
 
       {reviewing && (
