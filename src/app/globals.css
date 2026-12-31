@@ -1194,3 +1194,78 @@ html, body {
 .ratings-comment { margin: -2px 2px 0; font-size: 13.5px; font-style: italic; color: var(--muted); }
 .ratings-avg-value { display: inline-flex; align-items: center; gap: 7px; min-width: 0; flex-wrap: nowrap; white-space: nowrap; }
 .ratings-close { width: 100%; margin-top: 16px; }
+
+/* ---------- scrollable description ----------
+   The description keeps exactly the footprint the old line-clamp gave
+   it (5 lines desktop, 4 on phones, 2 / 1 on short screens), so the
+   card still always fits; a longer text scrolls inside that area
+   instead of being truncated. It can also shrink below that height
+   when the card is squeezed (overflow:auto zeroes the flex automatic
+   minimum), down to one line, and scrolls then too. */
+.why {
+  display: block;
+  -webkit-line-clamp: unset;
+  max-height: calc(5 * 1.5em);
+  max-height: calc(5 * 1lh);
+  min-height: 1.5em;
+  min-height: 1lh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* vertical drags scroll the text; horizontal drags are not a native
+     gesture here, so they still reach the JS card-swipe handler */
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 6px; /* room for the thin scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.why::-webkit-scrollbar { width: 4px; }
+.why::-webkit-scrollbar-track { background: transparent; }
+.why::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+.why:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+/* only a description that actually overflows contains its overscroll,
+   so pull-to-refresh can still chain from a short one */
+.why.is-scrollable {
+  overscroll-behavior-y: contain;
+  overscroll-behavior-x: none;
+}
+/* fade the edge there is more text beyond (classes set from JS) */
+.why.fade-bottom {
+  mask-image: linear-gradient(to bottom, black calc(100% - 18px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 18px), transparent);
+}
+.why.fade-top {
+  mask-image: linear-gradient(to bottom, transparent, black 18px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 18px);
+}
+.why.fade-top.fade-bottom {
+  mask-image: linear-gradient(to bottom, transparent, black 18px, black calc(100% - 18px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 18px, black calc(100% - 18px), transparent);
+}
+/* standalone PWA: the shell/deck use touch-action:none so JS sees the
+   pull; a short description must not hand vertical drags to the
+   browser or pull-to-refresh starting on it would pointercancel.
+   A scrollable one keeps pan-y so the text itself scrolls. */
+.shell.ptr-enabled .why { touch-action: none; }
+.shell.ptr-enabled .why.is-scrollable { touch-action: pan-y; }
+@media (max-width: 640px) {
+  .why { max-height: calc(4 * 1.45em); max-height: calc(4 * 1lh); }
+}
+@media (max-height: 700px) {
+  .why { max-height: calc(2 * 1.5em); max-height: calc(2 * 1lh); }
+}
+@media (max-height: 560px) {
+  .why { max-height: 1.5em; max-height: 1lh; }
+}
+
+/* ---------- chrome text is not selectable ----------
+   Bottom bar first (labels/counts were getting selected on tap/drag);
+   same for the rest of the chrome and every button. Search input,
+   review textarea and modal body text stay selectable. */
+.bottom-nav, .bottom-nav *,
+.header, .counter-row, .platforms,
+button {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
