@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  serverExternalPackages: ["ws", "@neondatabase/serverless", "@prisma/adapter-neon"],
   async headers() {
     return [
       {
