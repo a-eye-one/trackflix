@@ -213,8 +213,7 @@ function SeriesCard({
   onShowRatings: (s: SeriesItem) => void;
 }) {
   const through = series.watchedThroughSeason ?? 0;
-  const partial = through > 0 && through < series.seasonCount;
-  const fullyWatched =
+    const fullyWatched =
     series.status === "watched" && (through === 0 || through >= series.seasonCount);
   const tab = interactive ? undefined : -1;
   return (
@@ -223,7 +222,7 @@ function SeriesCard({
         <h2>{series.title}</h2>
         <span className={`badge platform ${series.platform}`}>{series.platformLabel}</span>
       </div>
-      {(partial || series.newSeason || fullyWatched || series.status === "watching") && (
+      {(series.newSeason || fullyWatched || series.status === "watching") && (
         <div className="badges">
           {fullyWatched && <span className="badge progress">✓ WATCHED</span>}
           {series.status === "watching" && (
@@ -231,11 +230,6 @@ function SeriesCard({
           )}
           {series.newSeason && (
             <span className="badge new">★ NEW IN {badgeYear}</span>
-          )}
-          {partial && (
-            <span className="badge progress">
-              WATCHED THROUGH S{through} · S{through + 1} TO WATCH
-            </span>
           )}
         </div>
       )}
@@ -317,7 +311,7 @@ function SeriesCard({
 
       <div className="card-bottom">
         <button
-          className="review-btn"
+          className={`review-btn${series.review?.rating ? " has-review" : ""}`}
           disabled={!interactive}
           tabIndex={tab}
           onClick={() => onReview(series)}
@@ -325,7 +319,7 @@ function SeriesCard({
           ★ {series.review?.rating ? `${series.review.rating}/10` : "Review"}
         </button>
         <a
-          className="watch-btn"
+          className={`watch-btn${series.status === "watching" ? " watching" : ""}`}
           href={watchUrl(series)}
           target="_blank"
           rel="noopener noreferrer"
