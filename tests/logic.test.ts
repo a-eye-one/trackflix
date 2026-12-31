@@ -68,7 +68,6 @@ describe("list semantics", () => {
       all: 85,
       watching: 0,
       watched: 0,
-      disliked: 0,
     });
   });
 
@@ -83,12 +82,15 @@ describe("list semantics", () => {
     expect(inList(s, "toWatch")).toBe(false);
   });
 
-  it("watching and disliked are excluded from To Watch", () => {
+  it("watching is excluded from To Watch; legacy disliked is ignored", () => {
     expect(inList(item({ status: "watching" }), "toWatch")).toBe(false);
-    expect(inList(item({ status: "disliked" }), "toWatch")).toBe(false);
+    // No Didn't Like button/tab anymore: legacy marks return to To Watch/All.
+    expect(inList(item({ status: "disliked" }), "toWatch")).toBe(true);
+    expect(inList(item({ status: "disliked" }), "all")).toBe(true);
+    expect(inList(item({ status: "disliked", watchedThroughSeason: 3 }), "toWatch")).toBe(false);
   });
 
-  it("legacy user gets 58 To Watch (as in the original Space)", () => {
+  it("legacy user gets 60 To Watch (disliked marks ignored)", () => {
     const status = new Map<string, SeriesItem["status"]>();
     legacy.watchedIds.forEach((id) => status.set(id, "watched"));
     legacy.watchingIds.forEach((id) => status.set(id, "watching"));
@@ -103,11 +105,10 @@ describe("list semantics", () => {
       }),
     );
     expect(listCounts(all)).toEqual({
-      toWatch: 58,
+      toWatch: 60,
       all: 85,
       watching: 3,
       watched: 34,
-      disliked: 2,
     });
   });
 });
@@ -119,6 +120,13 @@ describe("badges, search, watch urls", () => {
       text: "WATCHED THROUGH S2 · S3 TO WATCH",
       kind: "progress",
     });
+  });
+
+  it("fully watched badge (no Watched button anymore)", () => {
+    expect(statusBadge(item({ status: "watched" }), 2026)?.text).toBe("✓ WATCHED");
+    expect(
+      statusBadge(item({ status: "watched", watchedThroughSeason: 3 }), 2026)?.text,
+    ).toBe("✓ WATCHED");
   });
 
   it("new badge", () => {
