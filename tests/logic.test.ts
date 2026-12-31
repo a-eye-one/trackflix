@@ -142,6 +142,13 @@ describe("badges, search, watch urls", () => {
       expect(url).toContain("The%20Pitt");
       expect(url.startsWith("https://")).toBe(true);
     }
+    // Prime opens Prime Video search, never Amazon shopping.
+    expect(watchUrl({ platform: "prime", title: "The Pitt" })).toBe(
+      "https://www.primevideo.com/search?phrase=The%20Pitt",
+    );
+    expect(watchUrl({ platform: "max", title: "The Pitt" })).toBe(
+      "https://play.hbomax.com/search?q=The%20Pitt",
+    );
   });
 });
 
