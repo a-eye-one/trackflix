@@ -78,12 +78,9 @@ function RatingsModal({ series, onClose }: { series: SeriesItem; onClose: () => 
         <div className="ratings-rows">
           <div className="ratings-row">
             <span>Your rating</span>
-            {series.review?.rating != null ? (
-              <span className="ratings-avg-value">
-                <Stars rating={series.review.rating} />
-                <strong>{series.review.rating}/10</strong>
-              </span>
-            ) : <strong>Not rated yet</strong>}
+            {series.review?.rating != null
+              ? <strong>{series.review.rating}/10</strong>
+              : <strong>Not rated yet</strong>}
           </div>
           {series.review?.comment && <p className="ratings-comment">“{series.review.comment}”</p>}
           {platformRows.map((r) => (
@@ -95,13 +92,10 @@ function RatingsModal({ series, onClose }: { series: SeriesItem; onClose: () => 
           <div className="ratings-row trackflix-avg">
             <span>Trackflix average</span>
             {series.trackflixAverage !== null ? (
-              <span className="ratings-avg-value">
-                <Stars rating={series.trackflixAverage} />
-                <strong>
-                  {series.trackflixAverage.toFixed(1)}/10 · {series.trackflixReviewCount}{" "}
-                  {series.trackflixReviewCount === 1 ? "rating" : "ratings"}
-                </strong>
-              </span>
+              <strong>
+                {series.trackflixAverage.toFixed(1)}/10 · {series.trackflixReviewCount}{" "}
+                {series.trackflixReviewCount === 1 ? "rating" : "ratings"}
+              </strong>
             ) : <strong>No ratings yet</strong>}
           </div>
         </div>
@@ -201,9 +195,6 @@ const LIST_ICONS: Record<ListKey, React.ReactNode> = {
   watched: (
     <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="m8 12.5 2.7 2.7L16.5 9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
   ),
-  disliked: (
-    <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" /><circle cx="8.8" cy="10" r="1.15" fill="currentColor" /><circle cx="15.2" cy="10" r="1.15" fill="currentColor" /><path d="M8.2 16.4c1-1.5 2.3-2.2 3.8-2.2s2.8.7 3.8 2.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-  ),
 };
 
 function SeriesCard({
@@ -221,6 +212,9 @@ function SeriesCard({
   onReview: (s: SeriesItem) => void;
   onShowRatings: (s: SeriesItem) => void;
 }) {
+  const through = series.watchedThroughSeason ?? 0;
+    const fullyWatched =
+    series.status === "watched" && (through === 0 || through >= series.seasonCount);
   const tab = interactive ? undefined : -1;
   // Season pill clicked but not yet confirmed by the server: shown in a
   // slightly darker shade immediately, actual color once it succeeds.
@@ -231,11 +225,9 @@ function SeriesCard({
         <h2>{series.title}</h2>
         <span className={`badge platform ${series.platform}`}>{series.platformLabel}</span>
       </div>
-      {(series.newSeason || series.status === "disliked" || series.status === "watching") && (
+      {(series.newSeason || fullyWatched || series.status === "watching") && (
         <div className="badges">
-          {series.status === "disliked" && (
-            <span className="badge disliked">✕ STARTED, DID NOT LIKE</span>
-          )}
+          {fullyWatched && <span className="badge progress">✓ WATCHED</span>}
           {series.status === "watching" && (
             <span className="badge watching">▶ WATCHING</span>
           )}
@@ -256,59 +248,35 @@ function SeriesCard({
       <WhyText text={series.why} title={series.title} interactive={interactive} />
 
       <div className="review-strip">
-        <div className="review-label-row">
+        <div className="review-main">
+          {series.review?.rating != null ? (
+            <div className="review-strip-row">
+              <Stars rating={series.review.rating} />
+              <span className="review-score">{series.review.rating}/10</span>
+            </div>
+          ) : (
+            <div className="review-none">Not rated yet</div>
+          )}
           <div className="review-label">YOUR REVIEW</div>
-          <button
-            type="button"
-            className="ratings-eye"
-            aria-label={`See all ratings for ${series.title}`}
-            title="See all ratings"
-            disabled={!interactive}
-            tabIndex={tab}
-            onClick={() => onShowRatings(series)}
-          >
-            <EyeIcon />
-          </button>
+          {series.review?.comment && (
+            <p className="comment">“{series.review.comment}”</p>
+          )}
         </div>
-        {series.review?.rating != null ? (
-          <div className="review-strip-row">
-            <Stars rating={series.review.rating} />
-            <span className="review-score">{series.review.rating}/10</span>
-          </div>
-        ) : (
-          <div className="review-none">Not rated yet</div>
-        )}
-        {series.review?.comment && (
-          <p className="comment">“{series.review.comment}”</p>
-        )}
+        <button
+          type="button"
+          className="ratings-eye"
+          aria-label={`See all ratings for ${series.title}`}
+          title="See all ratings"
+          disabled={!interactive}
+          tabIndex={tab}
+          onClick={() => onShowRatings(series)}
+        >
+          <EyeIcon />
+        </button>
       </div>
 
       <div className="card-spacer" />
 
-      <div className="actions">
-        <button
-          className={`toggle-btn watched${series.status === "watched" ? " active" : ""}`}
-          aria-pressed={series.status === "watched"}
-          disabled={!interactive}
-          tabIndex={tab}
-          onClick={() =>
-            onMutate("/api/marks", { seriesId: series.id, action: "toggleWatched" })
-          }
-        >
-          ✓ Watched
-        </button>
-        <button
-          className={`toggle-btn disliked${series.status === "disliked" ? " active" : ""}`}
-          aria-pressed={series.status === "disliked"}
-          disabled={!interactive}
-          tabIndex={tab}
-          onClick={() =>
-            onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })
-          }
-        >
-          ✕ Started, did not like
-        </button>
-      </div>
 
       <div className="season-row">
         <span className="season-label">
@@ -1062,7 +1030,7 @@ function ReviewModal({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="modal"
+        className="modal review-modal"
         role="dialog"
         aria-modal="true"
         aria-label={`Review ${series.title}`}

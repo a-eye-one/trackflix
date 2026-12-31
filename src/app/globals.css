@@ -38,10 +38,10 @@
   --beige-btn: var(--surface2);
   --shadow: 0 18px 45px rgba(20, 20, 25, 0.13);
   --shadow-sm: 0 4px 16px rgba(20, 20, 25, 0.1);
-  --card-w: min(486px, 82vw);
+  --card-w: min(512px, 86vw);
   --gutter: 20px;
   --header-h: 60px;
-  --card-gap: 26px;
+  --card-gap: 13px;
   --card-h: 600px;
 }
 
@@ -330,8 +330,8 @@ img { -webkit-user-drag: none; user-select: none; }
 
 @media (max-width: 640px) {
   :root {
-    --card-w: min(486px, 80.5vw);
-    --card-gap: 24px;
+    --card-w: min(512px, calc(100vw - 52px));
+    --card-gap: 12px;
     --card-h: min(600px, calc(100svh - 300px));
   }
   .shell { padding: 10px 16px 126px; }
@@ -515,7 +515,7 @@ html, body { height: 100vh; height: 100svh; overflow: hidden; }
 .review-strip { margin-top: 12px; padding: 9px 13px; }
 
 @media (max-width: 640px) {
-  :root { --card-w: min(486px, calc(100vw - 76px)); --card-gap: 24px; --card-h: 600px; }
+  :root { --card-w: min(512px, calc(100vw - 52px)); --card-gap: 12px; --card-h: 600px; }
     .logo { font-size: 27px; }
   .card-inner { padding: 19px 19px 16px; }
   .card h2 { font-size: 24px; }
@@ -726,8 +726,8 @@ img, svg { max-width: 100%; }
 
 @media (max-width: 640px) {
   :root {
-    --card-w: min(486px, calc(100vw - 76px));
-    --card-w: min(486px, calc(100dvw - 76px));
+    --card-w: min(512px, calc(100vw - 52px));
+    --card-w: min(512px, calc(100dvw - 52px));
   }
 }
 
@@ -1270,6 +1270,145 @@ button {
   -webkit-touch-callout: none;
 }
 
+/* ---------- compact review strip + popups (screenshot fix) ----------
+   Strip back to its small footprint: stars + score, YOUR REVIEW label
+   below them, eye button on the right centered vertically against the
+   whole strip (no label row, so no excess height). */
+.review-strip {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 12px; padding: 8px 10px 8px 13px; border-radius: 14px;
+}
+.review-main { flex: 1 1 auto; min-width: 0; }
+.review-strip-row { margin-top: 0; }
+.review-strip .review-label { margin-top: 3px; }
+.review-none { margin-top: 0; }
+.review-strip .comment { margin-top: 3px; font-size: 13px; }
+.ratings-eye { width: 30px; height: 30px; align-self: center; }
+.ratings-eye svg { width: 17px; height: 17px; }
+@media (max-height: 700px) {
+  .review-strip { margin-top: 9px; padding: 7px 9px 7px 12px; }
+}
+
+/* Both popups: at most the series card's size, card-like type/buttons. */
+.modal-backdrop { padding: 12px; }
+.review-modal, .ratings-modal {
+  width: var(--card-w); max-width: var(--card-w);
+  max-height: min(var(--card-h), calc(100vh - 252px));
+  max-height: min(var(--card-h), calc(100svh - 252px));
+  overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 24px; padding: 18px;
+  font-size: 13.5px;
+}
+.review-modal h3, .ratings-modal h3 { font-size: 18px; font-weight: 700; line-height: 1.2; }
+.review-modal .sub, .ratings-modal .sub { font-size: 12.5px; margin: 2px 0 12px; }
+
+/* review editor: small consistent type, buttons like the card's
+   (42px, radius 12, 13.5px/700), all on one line */
+.review-modal .star-picker { flex-wrap: nowrap; justify-content: space-between; gap: 0; }
+.review-modal .star-picker button {
+  flex: 1 1 0; min-width: 0; padding: 0;
+  font-size: clamp(19px, 6.4vw, 26px);
+}
+.review-modal .rating-readout { font-size: 13.5px; margin: 6px 0 10px; }
+.review-modal textarea {
+  min-height: 64px; padding: 10px 12px; border-radius: 12px;
+  /* 16px kept only here: stops iOS Safari zooming on focus */
+  font-size: 16px;
+}
+.review-modal .char-count { font-size: 11px; margin-top: 3px; }
+.review-modal .modal-actions {
+  flex-wrap: nowrap; gap: 8px; margin-top: 12px;
+}
+.review-modal .modal-actions button {
+  height: 42px; border-radius: 12px; padding: 0 8px;
+  font-size: 13.5px; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.review-modal .btn-clear { flex: 0.75 1 0 !important; }
+.review-modal .btn-cancel { flex: 1 1 0; }
+.review-modal .btn-save { flex: 1.35 1 0; }
+
+/* eye ratings popup: numbers only, no stars anywhere */
+.ratings-modal .ratings-rows { gap: 8px; }
+.ratings-modal .ratings-row { font-size: 13.5px; padding: 9px 12px; }
+.ratings-modal .ratings-comment { font-size: 13px; }
+.ratings-modal .ratings-close {
+  height: 42px; border-radius: 12px; padding: 0 18px;
+  font-size: 13.5px; font-weight: 700; margin-top: 12px;
+}
+
+/* ---------- no Watched / Didn't Like buttons, 4 tabs ----------
+   Watched state comes from the watched-through season pills (plus a
+   ✓ WATCHED badge when fully watched). Review + Watch Now share the
+   full bottom row; the bottom bar's four tabs flex evenly. */
+.card-bottom { width: 100%; }
+.card-bottom .review-btn { flex: 1 1 0; }
+.card-bottom .watch-btn { flex: 1.4 1 0; }
+.season-row { margin-top: 13px; }
+
+/* Freed actions row (~54px) goes to content, not empty space:
+   description shows more lines before scrolling, badges/meta/review
+   get breathing room. The description still flex-shrinks and scrolls
+   inside its area on short screens, so the card always fits. */
+.badges { margin-top: 14px; gap: 9px; }
+.badge { padding: 5.5px 9.5px; }
+.meta { margin-top: 15px; }
+.why {
+  margin-top: 11px;
+  max-height: calc(7 * 1.5em);
+  max-height: calc(7 * 1lh);
+}
+.review-strip { margin-top: 16px; }
+.card-spacer { min-height: 14px; }
+@media (max-width: 640px) {
+  .badges { margin-top: 12px; gap: 8px; }
+  .meta { margin-top: 13px; }
+  .why {
+    max-height: calc(6 * 1.45em);
+    max-height: calc(6 * 1lh);
+  }
+  .review-strip { margin-top: 14px; }
+}
+@media (max-height: 700px) {
+  .badges { margin-top: 10px; }
+  .meta { margin-top: 10px; }
+  .why {
+    max-height: calc(4 * 1.5em);
+    max-height: calc(4 * 1lh);
+  }
+  .review-strip { margin-top: 11px; }
+  .card-spacer { min-height: 8px; }
+}
+@media (max-height: 560px) {
+  .why {
+    max-height: calc(2 * 1.5em);
+    max-height: calc(2 * 1lh);
+  }
+  .card-spacer { min-height: 4px; }
+}
+
+/* eye popup: every rating on one line, label left / value right */
+.ratings-modal .ratings-row {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.ratings-modal .ratings-row > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ratings-modal .ratings-row > strong {
+  flex: 0 0 auto;
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  .ratings-modal .ratings-row { font-size: 12.5px; gap: 8px; padding: 9px 10px; }
+}
 /* ---------- light palette: identical to the Trackflix Space ----------
    The Space's light variables already match the tokens at the top of
    this file; its remaining light colors are hardcoded (and distinct
@@ -1324,6 +1463,8 @@ button {
 :root:not([data-theme="dark"]) .review-btn.has-review {
   background: var(--new-badge-bg); border-color: var(--new-badge-bg);
   color: var(--new-badge-text);
+
+
 }
 
 /* Season pill pending state: slightly darker than the actual active
