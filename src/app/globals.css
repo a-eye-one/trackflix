@@ -1497,3 +1497,6 @@ html,body { background:var(--bg) !important; }
 .install-modal{background:var(--surface);color:var(--text);border-radius:20px 20px 0 0;padding:20px;width:100%;max-width:480px}
 .install-modal h2{margin:0 0 12px;font-size:18px}
 .install-modal ol{margin:0 0 16px;padding-left:20px;line-height:1.6}
+/* Banner in-flow: app starts under it */
+body{display:flex;flex-direction:column}
+.shell{flex:1 1 auto;min-height:0;height:auto!important;max-height:none!important}
