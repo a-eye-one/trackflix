@@ -68,6 +68,7 @@ describe("list semantics", () => {
       all: 85,
       watching: 0,
       watched: 0,
+      disliked: 0,
     });
   });
 
@@ -82,15 +83,16 @@ describe("list semantics", () => {
     expect(inList(s, "toWatch")).toBe(false);
   });
 
-  it("watching is excluded from To Watch; legacy disliked is ignored", () => {
+  it("watching and Nope/disliked are excluded from To Watch", () => {
     expect(inList(item({ status: "watching" }), "toWatch")).toBe(false);
-    // No Didn't Like button/tab anymore: legacy marks return to To Watch/All.
-    expect(inList(item({ status: "disliked" }), "toWatch")).toBe(true);
+    // Nope -> Didn't Like tab, out of To Watch, still in All.
+    expect(inList(item({ status: "disliked" }), "toWatch")).toBe(false);
+    expect(inList(item({ status: "disliked" }), "disliked")).toBe(true);
     expect(inList(item({ status: "disliked" }), "all")).toBe(true);
-    expect(inList(item({ status: "disliked", watchedThroughSeason: 3 }), "toWatch")).toBe(false);
+    expect(inList(item({ status: "watched" }), "disliked")).toBe(false);
   });
 
-  it("legacy user gets 60 To Watch (disliked marks ignored)", () => {
+  it("legacy user gets 58 To Watch, 2 Didn't Like", () => {
     const status = new Map<string, SeriesItem["status"]>();
     legacy.watchedIds.forEach((id) => status.set(id, "watched"));
     legacy.watchingIds.forEach((id) => status.set(id, "watching"));
@@ -105,10 +107,11 @@ describe("list semantics", () => {
       }),
     );
     expect(listCounts(all)).toEqual({
-      toWatch: 60,
+      toWatch: 58,
       all: 85,
       watching: 3,
       watched: 34,
+      disliked: 2,
     });
   });
 });

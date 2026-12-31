@@ -1,6 +1,6 @@
 export type Platform = "netflix" | "prime" | "max" | "apple" | "disney" | "starz";
 export type Status = "watching" | "watched" | "disliked" | null;
-export type ListKey = "toWatch" | "all" | "watching" | "watched";
+export type ListKey = "toWatch" | "all" | "watching" | "watched" | "disliked";
 
 export interface SeriesItem {
   id: string;
@@ -60,6 +60,7 @@ export const LISTS: { key: ListKey; label: string }[] = [
   { key: "all", label: "All" },
   { key: "watching", label: "Watching" },
   { key: "watched", label: "Watched" },
+  { key: "disliked", label: "Didn't Like" },
 ];
 
 /**
@@ -77,9 +78,8 @@ export function seasonsRemaining(s: SeriesItem): number {
 /**
  * To Watch = unwatched seasons remaining and not Watching. Partial
  * progress (watched through S2 of 5, status watched) stays in To Watch
- * until every season is accounted for. Legacy "disliked" marks are
- * kept in the database/API but ignored by the UI (no button or tab),
- * so those series simply return to To Watch/All unless watched/watching.
+ * until every season is accounted for. "Nope" marks a series disliked:
+ * it leaves To Watch and lives in the Didn't Like tab (still in All).
  */
 export function inList(s: SeriesItem, list: ListKey): boolean {
   switch (list) {
@@ -89,13 +89,15 @@ export function inList(s: SeriesItem, list: ListKey): boolean {
       return s.status === "watching";
     case "watched":
       return s.status === "watched";
+    case "disliked":
+      return s.status === "disliked";
     case "toWatch":
-      return s.status !== "watching" && seasonsRemaining(s) > 0;
+      return s.status !== "watching" && s.status !== "disliked" && seasonsRemaining(s) > 0;
   }
 }
 
 export function listCounts(series: SeriesItem[]): Record<ListKey, number> {
-  const counts = { toWatch: 0, all: 0, watching: 0, watched: 0 };
+  const counts = { toWatch: 0, all: 0, watching: 0, watched: 0, disliked: 0 };
   for (const s of series) {
     for (const { key } of LISTS) if (inList(s, key)) counts[key]++;
   }

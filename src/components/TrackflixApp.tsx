@@ -195,6 +195,9 @@ const LIST_ICONS: Record<ListKey, React.ReactNode> = {
   watched: (
     <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="m8 12.5 2.7 2.7L16.5 9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
   ),
+  disliked: (
+    <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="m9 9 6 6M15 9l-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+  ),
 };
 
 function SeriesCard({
@@ -213,26 +216,32 @@ function SeriesCard({
   onShowRatings: (s: SeriesItem) => void;
 }) {
   const through = series.watchedThroughSeason ?? 0;
-    const fullyWatched =
+  const partial = through > 0 && through < series.seasonCount;
+  const fullyWatched =
     series.status === "watched" && (through === 0 || through >= series.seasonCount);
-  const tab = interactive ? undefined : -1;
-  // Season pill clicked but not yet confirmed by the server: shown in a
-  // slightly darker shade immediately, actual color once it succeeds.
-  const [pendingSeason, setPendingSeason] = useState<number | null | undefined>(undefined);
+  const tab = interactive ? undefined : -1; const [pendingSeason, setPendingSeason] = useState<number | null>(null);
   return (
     <div className="card-inner">
       <div className="card-top">
         <h2>{series.title}</h2>
         <span className={`badge platform ${series.platform}`}>{series.platformLabel}</span>
       </div>
-      {(series.newSeason || fullyWatched || series.status === "watching") && (
+      {(partial || series.newSeason || fullyWatched || series.status === "watching" || series.status === "disliked") && (
         <div className="badges">
           {fullyWatched && <span className="badge progress">✓ WATCHED</span>}
           {series.status === "watching" && (
             <span className="badge watching">▶ WATCHING</span>
           )}
+          {series.status === "disliked" && (
+            <span className="badge disliked">✕ DIDN&rsquo;T LIKE</span>
+          )}
           {series.newSeason && (
             <span className="badge new">★ NEW IN {badgeYear}</span>
+          )}
+          {partial && (
+            <span className="badge progress">
+              WATCHED THROUGH S{through} · S{through + 1} TO WATCH
+            </span>
           )}
         </div>
       )}
@@ -293,24 +302,12 @@ function SeriesCard({
           {Array.from({ length: series.seasonCount }, (_, i) => i + 1).map((n) => (
             <button
               key={n}
-              className={`season-pill${series.watchedThroughSeason === n ? " active" : series.watchedThroughSeason && n < series.watchedThroughSeason ? " done" : ""}${pendingSeason === n ? " pending" : pendingSeason === null && series.watchedThroughSeason === n ? " pending-clear" : ""}`}
-              aria-pressed={series.watchedThroughSeason === n}
-              aria-busy={pendingSeason !== undefined && (pendingSeason === n || (pendingSeason === null && series.watchedThroughSeason === n))}
+              className={`season-pill${series.watchedThroughSeason === n ? " active" : series.watchedThroughSeason && n < series.watchedThroughSeason ? " done" : ""}${pendingSeason === n ? (series.watchedThroughSeason === n ? " pending-clear" : " pending") : ""}`}
+              aria-pressed={series.watchedThroughSeason === n} aria-busy={pendingSeason === n}
               disabled={!interactive}
               tabIndex={tab}
-              onClick={async () => {
-                const target = series.watchedThroughSeason === n ? null : n;
-                setPendingSeason(target);
-                try {
-                  await onMutate("/api/marks", {
-                    seriesId: series.id,
-                    action: "setSeason",
-                    season: target,
-                  });
-                } finally {
-                  setPendingSeason(undefined);
-                }
-              }}
+              onClick={async () => { setPendingSeason(n); try { await onMutate("/api/marks", { seriesId: series.id, action: "setSeason",
+                  season: series.watchedThroughSeason === n ? null : n, }); } finally { setPendingSeason(null); } }}
             >
               S{n}
               {n === series.seasonCount ? " · All" : ""}
@@ -327,6 +324,19 @@ function SeriesCard({
           onClick={() => onReview(series)}
         >
           ★ {series.review?.rating ? `${series.review.rating}/10` : "Review"}
+        </button>
+        <button
+          type="button"
+          className={`nope-btn${series.status === "disliked" ? " active" : ""}`}
+          aria-pressed={series.status === "disliked"}
+          aria-label={series.status === "disliked" ? `Undo Nope for ${series.title}` : `Nope, didn't like ${series.title}`}
+          disabled={!interactive}
+          tabIndex={tab}
+          onClick={() =>
+            onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })
+          }
+        >
+          ✕ Nope
         </button>
         <a
           className={`watch-btn${series.status === "watching" ? " watching" : ""}`}
