@@ -6,7 +6,7 @@ type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ out
 function instructions(ua: string): { title: string; steps: string[] } {
   const ios = /iphone|ipad|ipod/i.test(ua);
   const android = /android/i.test(ua);
-  if (ios && /crios/i.test(ua)) return { title: "Install on iPhone/iPad (Chrome)", steps: ["Tap the … (three dots) at the bottom right of Chrome.", "Tap “Share…” in that menu.", "Scroll down in the share sheet and tap “Add to Home Screen”.", "Tap “Add” at the top right."] };
+  if (ios && /crios/i.test(ua)) return { title: "Install on iPhone/iPad (Chrome)", steps: ["Tap the Share button — the box with an arrow pointing up (⬆) at the right end of Chrome's address bar. If you don't see it, tap … (three dots) at the bottom right, then “Share…”. ", "Scroll down in the share sheet and tap “Add to Home Screen”.", "Tap “Add” at the top right."] };
   if (ios && /fxios/i.test(ua)) return { title: "Install on iPhone/iPad (Firefox)", steps: ["Open this page in Safari for the smoothest install.", "In Safari, tap Share, then “Add to Home Screen”.", "Tap “Add”."] };
   if (ios) return { title: "Install on iPhone/iPad (Safari)", steps: ["Tap the … (three dots) next to Safari's address bar.", "Tap “Share” in that menu.", "Scroll down in the share sheet and tap “Add to Home Screen”.", "Tap “Add” at the top right."] };
   if (android && /firefox/i.test(ua)) return { title: "Install on Android (Firefox)", steps: ["Tap the ⋮ (three dots) at the top right of Firefox.", "Tap “Install” (or “Add to Home screen” if Install is not shown).", "Tap “Add” / “Install” to confirm."] };
