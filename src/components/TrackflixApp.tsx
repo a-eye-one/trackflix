@@ -323,7 +323,7 @@ function SeriesCard({
 
       <div className="card-bottom">
         <button
-          className={`review-btn${review ? " has-review" : ""}`}
+          className={`review-btn${series.review ? " has-review" : ""}`}
           disabled={!interactive}
           tabIndex={tab}
           onClick={() => onReview(series)}
@@ -344,7 +344,7 @@ function SeriesCard({
           ✕ Nope
         </button>
         <a
-          className={`watch-btn${watching ? " watching" : ""}`}
+          className={`watch-btn${series.status === "watching" ? " watching" : ""}`}
           href={watchUrl(series)}
           target="_blank"
           rel="noopener noreferrer"
