@@ -1471,3 +1471,12 @@ body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:n
 .shell { overflow-x:clip !important; overflow-y:visible !important; }
 .bottom-nav, .bottom-spacer { border:none !important; box-shadow:none; }
 .bottom-nav { box-shadow:0 18px 42px rgba(74,62,38,.22),inset 0 1px 0 #fff !important; }
+
+/* Daniel: dark is good, light mirrors dark structure, only colors differ */
+body::before { content:none !important; }
+:root:not([data-theme="dark"]) { --bg:#f4f3ef; --surface:#ffffff; --topbar:rgba(244,243,239,.88); --tabbar:rgba(255,255,255,.85); --shadow:0 18px 45px rgba(20,20,25,.20); }
+html,body { background:var(--bg) !important; }
+.header { background:var(--topbar) !important; }
+.card { background:var(--surface) !important; box-shadow:var(--shadow) !important; }
+.bottom-nav { background:var(--tabbar) !important; }
+:root[data-theme="dark"] { --bg:#0b0b0f; --surface:#16161c; --topbar:rgba(11,11,15,.88); --tabbar:rgba(22,22,28,.85); --shadow:0 18px 45px rgba(0,0,0,.5); }
