@@ -135,6 +135,59 @@ function PtrSpinner({ progress, spinning }: { progress: number; spinning: boolea
   );
 }
 
+/** Series description: same footprint the line-clamp used to give it,
+ *  but a long text scrolls inside its own area instead of being cut
+ *  off. Fade edges (only while there is more to scroll that way) and
+ *  a thin scrollbar hint that it scrolls. Vertical touch scrolls the
+ *  text (touch-action: pan-y in CSS); horizontal drags still reach
+ *  the deck swipe handler. */
+function WhyText({ text, title, interactive }: { text: string; title: string; interactive: boolean }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [edges, setEdges] = useState({ scrollable: false, atTop: true, atBottom: true });
+  const update = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const scrollable = el.scrollHeight > el.clientHeight + 1;
+    const next = {
+      scrollable,
+      atTop: el.scrollTop <= 2,
+      atBottom: el.scrollTop >= el.scrollHeight - el.clientHeight - 2,
+    };
+    setEdges((prev) =>
+      prev.scrollable === next.scrollable && prev.atTop === next.atTop && prev.atBottom === next.atBottom
+        ? prev
+        : next,
+    );
+  }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollTop = 0; // a new series starts at the top of its description
+    update();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [text, update]);
+  const className = [
+    "why",
+    edges.scrollable ? "is-scrollable" : "",
+    edges.scrollable && !edges.atTop ? "fade-top" : "",
+    edges.scrollable && !edges.atBottom ? "fade-bottom" : "",
+  ].filter(Boolean).join(" ");
+  return (
+    <p
+      ref={ref}
+      className={className}
+      tabIndex={interactive ? 0 : -1}
+      role="region"
+      aria-label={`Description of ${title}`}
+      onScroll={update}
+    >
+      {text}
+    </p>
+  );
+}
+
 const LIST_ICONS: Record<ListKey, React.ReactNode> = {
   toWatch: (
     <svg viewBox="0 0 24 24" aria-hidden><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
@@ -204,7 +257,7 @@ function SeriesCard({
           </>
         )}
       </p>
-      <p className="why">{series.why}</p>
+      <WhyText text={series.why} title={series.title} interactive={interactive} />
 
       <div className="review-strip">
         <div className="review-label-row">
@@ -621,6 +674,9 @@ export default function TrackflixApp({
     // filter pills must still start a pull (click is suppressed if the
     // pull activates), otherwise most of the card is a dead zone.
     if (target.closest("input, textarea, .bottom-nav, .modal-backdrop, .avatar-wrap")) return;
+    // A scrollable description owns vertical drags that start on it;
+    // pull-to-refresh still starts anywhere else on the card.
+    if (target.closest(".why.is-scrollable")) return;
     pull.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, active: false };
   }
   function onShellPointerMove(e: React.PointerEvent) {
