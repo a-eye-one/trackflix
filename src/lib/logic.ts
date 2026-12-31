@@ -136,7 +136,6 @@ export function watchUrl(s: Pick<SeriesItem, "platform" | "title">): string {
 
 /**
  * Status badge shown on the card, or null.
- * Partial progress: "WATCHED THROUGH S2 · S3 TO WATCH".
  * Fully watched: green "✓ WATCHED" badge (season pills show progress).
  * Otherwise a gold "★ NEW IN <badgeYear>" when flagged.
  */
@@ -144,13 +143,6 @@ export function statusBadge(
   s: SeriesItem,
   badgeYear: number,
 ): { text: string; kind: "progress" | "new" } | null {
-  const through = s.watchedThroughSeason ?? 0;
-  if (through > 0 && through < s.seasonCount) {
-    return {
-      text: `WATCHED THROUGH S${through} · S${through + 1} TO WATCH`,
-      kind: "progress",
-    };
-  }
   if (s.status === "watched" && seasonsRemaining(s) === 0) {
     return { text: "✓ WATCHED", kind: "progress" };
   }
