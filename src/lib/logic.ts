@@ -122,9 +122,10 @@ export function watchUrl(s: Pick<SeriesItem, "platform" | "title">): string {
     case "netflix":
       return `https://www.netflix.com/search?q=${q}`;
     case "prime":
-      return `https://www.amazon.com/s?k=${q}&i=instant-video`;
+      // Prime Video itself, not Amazon shopping search.
+      return `https://www.primevideo.com/search?phrase=${q}`;
     case "max":
-      return `https://play.max.com/search?q=${q}`;
+      return `https://play.hbomax.com/search?q=${q}`;
     case "apple":
       return `https://tv.apple.com/search?term=${q}`;
     case "disney":
