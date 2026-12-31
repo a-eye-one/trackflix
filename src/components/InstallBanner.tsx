@@ -22,7 +22,7 @@ export default function InstallBanner() {
   const [help, setHelp] = useState(false);
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
-    if (standalone || localStorage.getItem("trackflix-install-dismissed")) return;
+    if (standalone) return;
     setShow(true);
     const onBIP = (e: Event) => { e.preventDefault(); setDeferred(e as BIPEvent); };
     const onInstalled = () => setShow(false);
@@ -39,11 +39,7 @@ export default function InstallBanner() {
   const info = instructions(navigator.userAgent);
   return (
     <>
-      <div className="install-banner" role="region" aria-label="Install Trackflix">
-        <span>Install Trackflix as an app</span>
-        <button type="button" className="install-btn" onClick={install}>Install</button>
-        <button type="button" className="install-dismiss" aria-label="Dismiss install banner" onClick={dismiss}>×</button>
-      </div>
+<button type="button" className="install-btn install-header-btn" onClick={install}>Install</button>
       {help && (
         <div className="install-modal-backdrop" onClick={() => setHelp(false)}>
           <div className="install-modal" role="dialog" aria-modal="true" aria-label={info.title} onClick={(e) => e.stopPropagation()}>
