@@ -1437,3 +1437,51 @@ button {
 @media (max-height: 560px) {
   .nope-btn { height: 35px; }
 }
+
+/* ---------- light palette: identical to the Trackflix Space ----------
+   The Space's light variables and matching rules, ported 1:1. The
+   :not([data-theme="dark"]) guard means the dark theme is untouched. */
+:root:not([data-theme="dark"]) {
+  --bg: #ffffff;
+  --surface: #f6f8fa;
+  --surface2: #eaeef2;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --dim: #656d76;
+  --accent: #0969da;
+  --brand-red: #cf222e;
+  --new-badge: #1a7f37;
+  --partial: #bf8700;
+  --season-done: #2f9e44;
+  --disliked: #8250df;
+  --watching: #0969da;
+  --netflix: #e50914;
+  --prime: #00a8e1;
+  --max: #8b5cf6;
+  --apple: #a8a8b3;
+  --disney: #3b82f6;
+  --starz: #0e7c86;
+}
+:root:not([data-theme="dark"]) body { background: var(--bg); color: var(--text); }
+:root:not([data-theme="dark"]) .new-badge { background: var(--new-badge); border-color: var(--new-badge); }
+:root:not([data-theme="dark"]) .platform-badge { background: var(--surface2); border-color: var(--surface2); }
+:root:not([data-theme="dark"]) .card-bottom .watch-btn { border: 1px solid var(--brand-red); }
+:root:not([data-theme="dark"]) .bottom-nav .count { color: #ffffff; }
+:root:not([data-theme="dark"]) .watch-btn.watching { border: 1px solid var(--watching); }
+:root:not([data-theme="dark"]) .review-btn.has-review { border-color: var(--new-badge); color: var(--new-badge); }
+:root:not([data-theme="dark"]) .review-btn.has-review.active { background: var(--new-badge); color: #ffffff; }
+:root:not([data-theme="dark"]) .season-pill.active { border-color: var(--season-done); }
+
+/* Season pill pending: pressed but waiting on the server. */
+.season-pill.pending {
+  background: var(--season-done);
+  color: #ffffff;
+  border-color: var(--season-done);
+  opacity: 0.55;
+}
+.season-pill.pending-clear {
+  background: transparent;
+  color: var(--dim);
+  border-color: var(--border);
+  opacity: 0.55;
+}
