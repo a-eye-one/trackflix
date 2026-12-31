@@ -1270,7 +1270,6 @@ button {
   -webkit-touch-callout: none;
 }
 
-
 /* ---------- light palette: identical to the Trackflix Space ----------
    The Space's light variables already match the tokens at the top of
    this file; its remaining light colors are hardcoded (and distinct
