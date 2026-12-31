@@ -318,7 +318,7 @@ function SeriesCard({
 
       <div className="card-bottom">
         <button
-          className={`review-btn${series.review ? " has-review" : ""}`}
+          className={`review-btn${series.review?.rating ? " has-review" : ""}`}
           disabled={!interactive}
           tabIndex={tab}
           onClick={() => onReview(series)}
