@@ -39,7 +39,9 @@ function createPrismaClient(): PrismaClient {
     return new PrismaClient({ log: [...log] });
   }
 
-  neonConfig.webSocketConstructor = ws;
+  // Node >=22 has a global WebSocket; bundled `ws` breaks (mask is not a function).
+  neonConfig.webSocketConstructor =
+    typeof WebSocket !== "undefined" ? WebSocket : ws;
   const adapter = new PrismaNeon({ connectionString });
   return new PrismaClient({ adapter, log: [...log] });
 }
