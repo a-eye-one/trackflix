@@ -4,7 +4,7 @@ import type { Status } from "@/lib/logic";
 
 export const dynamic = "force-dynamic";
 
-type Action = "toggleWatched" | "toggleDisliked" | "setSeason" | "watchNow";
+type Action = "toggleWatched" | "toggleDisliked" | "setSeason" | "watchNow" | "stopWatching";
 
 /**
  * Per-user mark mutations. The user id always comes from the session;
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   const seriesId = typeof body.seriesId === "string" ? body.seriesId : "";
   const action = body.action as Action;
   if (!seriesId) return badRequest("seriesId is required");
-  if (!["toggleWatched", "toggleDisliked", "setSeason", "watchNow"].includes(action)) {
+  if (!["toggleWatched", "toggleDisliked", "setSeason", "watchNow", "stopWatching"].includes(action)) {
     return badRequest("Unknown action");
   }
 
@@ -58,6 +58,9 @@ export async function POST(req: Request) {
       break;
     case "watchNow":
       status = "watching";
+      break;
+    case "stopWatching":
+      status = null;
       break;
     case "setSeason": {
       const season = body.season;
