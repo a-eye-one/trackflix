@@ -278,3 +278,23 @@ describe("badge year rollover", () => {
     expect(effectiveNewSeason(true, null, jan2027)).toBe(false);
   });
 });
+
+import { newSeasonInfo } from "../src/lib/logic";
+describe("new-season notification trigger", () => {
+  it("exact premiere date: upcoming before, out on/after (NY)", () => {
+    const label = "Season 3 · Jan 7, 2027";
+    expect(newSeasonInfo(label, new Date("2027-01-06T12:00:00Z"))).toEqual({ season: 3, year: 2027, out: false });
+    expect(newSeasonInfo(label, new Date("2027-01-07T12:00:00Z"))?.out).toBe(true);
+    expect(newSeasonInfo(label, new Date("2027-02-01T12:00:00Z"))?.out).toBe(true);
+  });
+  it("month-only: out after that month; year-only: out after that year", () => {
+    expect(newSeasonInfo("Season 5 · May 2027", new Date("2027-05-20T12:00:00Z"))?.out).toBe(false);
+    expect(newSeasonInfo("Season 5 · May 2027", new Date("2027-06-01T12:00:00Z"))?.out).toBe(true);
+    expect(newSeasonInfo("Season 3 · 2027", new Date("2027-12-01T12:00:00Z"))?.out).toBe(false);
+    expect(newSeasonInfo("Season 3 · 2027", new Date("2028-01-15T12:00:00Z"))?.out).toBe(true);
+  });
+  it("no season in label -> null", () => {
+    expect(newSeasonInfo(null)).toBeNull();
+    expect(newSeasonInfo("Coming soon")).toBeNull();
+  });
+});

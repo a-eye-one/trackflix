@@ -216,3 +216,58 @@ export function ptrShouldRefresh(active: boolean, dy: number, cancelled: boolean
 export function ptrProgress(dy: number): number {
   return Math.min(1, Math.max(0, dy / PTR_THRESHOLD));
 }
+
+/* ---------- new-season notifications ---------- */
+
+export interface NewSeasonInfo {
+  season: number;
+  /** Premiere year from the label, or null if the label has none. */
+  year: number | null;
+  /** True once the season is out, as far as the label can tell:
+   *  exact date reached (America/New_York), month-only label's month
+   *  fully passed, or year-only label's year fully passed. A year-only
+   *  label in its own year is NOT out yet — the catalog refresh /
+   *  seasonCount bump is what marks those due (see notifications.ts). */
+  out: boolean;
+}
+
+export function newSeasonInfo(
+  label: string | null,
+  now: Date = new Date(),
+): NewSeasonInfo | null {
+  const season = label?.match(/Season (\d+)/)?.[1];
+  if (!season) return null;
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+  }).format(now); // YYYY-MM-DD
+  const datePart = label?.split("·")[1]?.trim() ?? "";
+  const months: Record<string, string> = {
+    Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06",
+    Jul: "07", Aug: "08", Sep: "09", Oct: "10", Nov: "11", Dec: "12",
+  };
+  const full = datePart.match(/^([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/);
+  const monthOnly = datePart.match(/^([A-Z][a-z]{2}) (\d{4})$/);
+  const yearOnly = datePart.match(/^(\d{4})$/);
+  if (full && months[full[1]]) {
+    const premiere = `${full[3]}-${months[full[1]]}-${full[2].padStart(2, "0")}`;
+    return { season: Number(season), year: Number(full[3]), out: today >= premiere };
+  }
+  if (monthOnly && months[monthOnly[1]]) {
+    return {
+      season: Number(season),
+      year: Number(monthOnly[2]),
+      out: today.slice(0, 7) > `${monthOnly[2]}-${months[monthOnly[1]]}`,
+    };
+  }
+  if (yearOnly) {
+    return {
+      season: Number(season),
+      year: Number(yearOnly[1]),
+      out: Number(today.slice(0, 4)) > Number(yearOnly[1]),
+    };
+  }
+  return { season: Number(season), year: null, out: false };
+}
+
+/** Daniel's rule: notify only for shows the user rated 7 or higher. */
+export const NEW_SEASON_MIN_RATING = 7;

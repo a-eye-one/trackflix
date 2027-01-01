@@ -3,7 +3,7 @@
    - Navigations & API/auth: network-first, never cached (private per-user data).
    - Static assets (/_next/static, icons, images, fonts): cache-first.
    - Offline fallback page for failed navigations. */
-const VERSION = "trackflix-v3";
+const VERSION = "trackflix-v4";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [
@@ -82,4 +82,40 @@ self.addEventListener("fetch", (event) => {
       }),
     );
   }
+});
+
+/* New-season push: show the batched notification + set the app badge. */
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
+  const title = data.title || "New season out";
+  const count = typeof data.count === "number" ? data.count : 1;
+  event.waitUntil(
+    (async () => {
+      if (self.navigator && "setAppBadge" in self.navigator) {
+        try { await self.navigator.setAppBadge(count); } catch { /* unsupported */ }
+      }
+      await self.registration.showNotification(title, {
+        body: data.body || "",
+        icon: "/icon-192.png?v=2",
+        badge: "/icon-192.png?v=2",
+        tag: "trackflix-new-season",
+        data: { url: data.url || "/" },
+      });
+    })(),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    (async () => {
+      const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of clients) {
+        if ("focus" in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(url);
+    })(),
+  );
 });

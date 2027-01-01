@@ -38,6 +38,52 @@ async function postJson(url: string, body: unknown): Promise<TrackflixState> {
   return (data.state ?? data) as TrackflixState;
 }
 
+
+/* ---------- new-season notifications (popup + badge + push) ---------- */
+
+function urlBase64ToUint8Array(base64: string): Uint8Array {
+  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
+  const raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+function setAppBadgeCount(count: number) {
+  const nav = navigator as Navigator & {
+    setAppBadge?: (n?: number) => Promise<void>;
+    clearAppBadge?: () => Promise<void>;
+  };
+  try {
+    if (count > 0) void nav.setAppBadge?.(count);
+    else void nav.clearAppBadge?.();
+  } catch { /* Badging API unsupported (e.g. desktop Safari) */ }
+}
+
+/** Ask permission + subscribe this device. Returns a user-facing note. */
+async function enablePushAlerts(vapidPublicKey: string | null): Promise<string> {
+  if (!vapidPublicKey) return "Push isn\u2019t set up on the server yet \u2014 you\u2019ll still get the in-app popup.";
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    const standalone = window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    return standalone
+      ? "Push isn\u2019t supported on this device \u2014 you\u2019ll still get the in-app popup."
+      : "Install Trackflix to your home screen first, then enable alerts from the installed app.";
+  }
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") return "Notifications are off for Trackflix in your browser settings.";
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(vapidPublicKey) as BufferSource,
+  });
+  const res = await fetch("/api/notifications/subscribe", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(sub.toJSON()),
+  });
+  if (!res.ok) throw new Error("Couldn\u2019t save the subscription \u2014 try again.");
+  return "New-season alerts on for this device.";
+}
+
 function Stars({ rating }: { rating: number }) {
   return (
     <span className="stars" aria-label={`${rating} out of 10`}>
@@ -437,6 +483,8 @@ export default function TrackflixApp({
   const [standalone, setStandalone] = useState(false);
   const [pullY, setPullY] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [notifDismissed, setNotifDismissed] = useState(false);
+  const [pushNote, setPushNote] = useState<string | null>(null);
   const pull = useRef<{ pointerId: number; startX: number; startY: number; active: boolean } | null>(null);
   const deckScrollRef = useRef<HTMLDivElement>(null);
   const scrollTracker = useRef({ lastY: 0, accum: 0, showY: 0, toggleAt: 0 });
@@ -517,6 +565,21 @@ export default function TrackflixApp({
     const t = setTimeout(() => setToast(null), 3200);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // App badge = due new-season notifications until the popup is closed.
+  useEffect(() => {
+    setAppBadgeCount(notifDismissed ? 0 : state.notifications.length);
+  }, [state.notifications.length, notifDismissed]);
+
+  async function enableAlerts() {
+    try {
+      const note = await enablePushAlerts(state.vapidPublicKey);
+      setPushNote(note);
+      setToast(note);
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : "Couldn\u2019t enable alerts");
+    }
+  }
 
   // Custom pull-to-refresh only in the installed PWA (iOS standalone has
   // no native PTR); browser tabs keep native pull-to-refresh, no double.
@@ -815,6 +878,9 @@ export default function TrackflixApp({
                 <a className="menu-item menu-link" role="menuitem" href="/admin">Admin</a>
               )}
               <ThemeRow />
+              <button className="menu-item" role="menuitem" onClick={() => { setMenuOpen(false); void enableAlerts(); }}>
+                🔔 New-season alerts
+              </button>
               <button className="menu-item" role="menuitem" onClick={() => { setMenuOpen(false); setAboutOpen(true); }}>
                 About
               </button>
@@ -1007,6 +1073,47 @@ export default function TrackflixApp({
             setReviewing(null);
           }}
         />
+      )}
+
+      {!notifDismissed && state.notifications.length > 0 && (
+        <div className="modal-backdrop">
+          <div className="modal notif-modal" role="dialog" aria-modal="true" aria-label="New seasons out">
+            <h3>★ New {state.notifications.length === 1 ? "season" : "seasons"} out</h3>
+            <p className="sub">Shows you rated 7 or higher:</p>
+            <ul className="notif-list">
+              {state.notifications.map((n) => (
+                <li key={`${n.seriesId}-${n.season}`}>
+                  <strong>{n.title}</strong> Season {n.season}
+                  <span> · {n.platformLabel}</span>
+                </li>
+              ))}
+            </ul>
+            {pushNote && <p className="notif-note">{pushNote}</p>}
+            <div className="notif-actions">
+              {state.pushConfigured &&
+                typeof Notification !== "undefined" &&
+                Notification.permission === "default" && (
+                  <button type="button" className="notif-enable" onClick={() => void enableAlerts()}>
+                    🔔 Enable push alerts
+                  </button>
+                )}
+              <button
+                type="button"
+                className="about-close notif-close"
+                onClick={() => {
+                  const items = state.notifications.map((n) => ({
+                    seriesId: n.seriesId, season: n.season,
+                  }));
+                  setNotifDismissed(true);
+                  setAppBadgeCount(0);
+                  void mutate("/api/notifications/seen", { items });
+                }}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {toast && <div className="toast" role="status">{toast}</div>}
