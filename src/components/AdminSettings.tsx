@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import Brand from "@/components/Brand";
 import { ALL_SERVICES, DEFAULT_SETTINGS, type CatalogSettings } from "@/lib/catalog-settings";
 const LABELS:Record<string,string>={netflix:"Netflix",prime:"Prime Video",max:"HBO Max",apple:"Apple TV+",disney:"Disney+",starz:"Starz"};
+type AdminUser={id:string;email:string|null;name:string|null;image:string|null;createdAt:string;marks:number;reviews:number;isAdmin:boolean};
 export default function AdminSettings({email}:{email:string}){
   const [s,setS]=useState<CatalogSettings>(DEFAULT_SETTINGS);
   const [criteria,setCriteria]=useState(""); const [status,setStatus]=useState("Loading…");
   const [saving,setSaving]=useState(false);
   const [tab,setTab]=useState<"criteria"|"users">("criteria");
-  const [users,setUsers]=useState<any[]|null>(null); const [usersStatus,setUsersStatus]=useState("");
+  const [users,setUsers]=useState<AdminUser[]|null>(null); const [usersStatus,setUsersStatus]=useState("");
   useEffect(()=>{if(tab!=="users"||users)return; setUsersStatus("Loading…"); fetch("/api/admin/users",{cache:"no-store"}).then(async r=>{const d=await r.json(); if(!r.ok)throw new Error(d.error||"Failed"); setUsers(d.users); setUsersStatus("");}).catch(e=>setUsersStatus(e.message));},[tab,users]);
   useEffect(()=>{fetch("/api/admin/settings",{cache:"no-store"}).then(async r=>{
     const d=await r.json(); if(!r.ok)throw new Error(d.error||"Failed");
