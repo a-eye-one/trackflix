@@ -26,7 +26,7 @@ async function main() {
       newSeasonLabel: s.newSeasonLabel,
       sortOrder: index,
     };
-    const { newSeason, newSeasonLabel, ...seedUpdate } = data;
+    const seedUpdate = { ...data, newSeason: undefined, newSeasonLabel: undefined };
     await prisma.series.upsert({
       where: { id: s.id },
       // Ratings and new-season badges are owned by the catalog refresh;
