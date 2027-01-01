@@ -8,7 +8,13 @@ import {
   type DueNotification,
 } from "@/lib/notifications";
 
+/** Deployed build id (git SHA on Vercel/Render), for pull-refresh update checks. */
+export function appVersion(): string {
+  return process.env.VERCEL_GIT_COMMIT_SHA || process.env.RENDER_GIT_COMMIT || "dev";
+}
+
 export interface TrackflixState {
+  appVersion: string;
   series: SeriesItem[];
   badgeYear: number;
   lastRefreshedAt: string | null;
@@ -95,6 +101,7 @@ export async function getStateForUser(userId: string): Promise<TrackflixState> {
 
   const notifications = await syncNotificationsForUser(userId);
   return {
+    appVersion: appVersion(),
     notifications,
     pushConfigured: pushConfigured(),
     vapidPublicKey: vapidPublicKey(),

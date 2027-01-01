@@ -212,6 +212,13 @@ export function ptrShouldRefresh(active: boolean, dy: number, cancelled: boolean
   return !cancelled && active && dy >= PTR_THRESHOLD;
 }
 
+/** True when a pull-refresh fetched a different deployed build than the
+ *  one running, so the app should reload itself to the latest version.
+ *  Unknown/dev versions never trigger a reload. */
+export function isNewerAppVersion(current: string | null | undefined, fetched: string | null | undefined): boolean {
+  return Boolean(current && fetched && current !== "dev" && fetched !== "dev" && current !== fetched);
+}
+
 /** 0..1 progress toward threshold, for the Safari-style spinner spokes. */
 export function ptrProgress(dy: number): number {
   return Math.min(1, Math.max(0, dy / PTR_THRESHOLD));

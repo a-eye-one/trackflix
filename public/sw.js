@@ -3,7 +3,7 @@
    - Navigations & API/auth: network-first, never cached (private per-user data).
    - Static assets (/_next/static, icons, images, fonts): cache-first.
    - Offline fallback page for failed navigations. */
-const VERSION = "trackflix-v4";
+const VERSION = "trackflix-v5";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [
@@ -23,6 +23,11 @@ self.addEventListener("install", (event) => {
       .then((cache) => cache.addAll(PRECACHE))
       .then(() => self.skipWaiting()),
   );
+});
+
+/* Page asks a waiting worker to take over immediately (pull-refresh update). */
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
