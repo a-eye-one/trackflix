@@ -502,7 +502,8 @@ export default function TrackflixApp({
 
   // Freeze-in-place (To Watch): snapshot membership/order on entry;
   // saves update cards in place, nothing moves until tab leave/re-entry/reload.
-  const freezeKey = `${list}|${platform}|${query}`;
+  const [freezeGen, setFreezeGen] = useState(0);
+  const freezeKey = `${list}|${platform}|${query}|${freezeGen}`;
   const [frozen, setFrozen] = useState<{ key: string; ids: string[] } | null>(null);
   useEffect(() => {
     if (list === "toWatch") setFrozen({ key: freezeKey, ids: rawVisible.map((s) => s.id) });
@@ -649,7 +650,7 @@ export default function TrackflixApp({
       if (!res.ok) throw new Error("Refresh failed");
       const data = await res.json();
       // Keep tab/filter/search/index: only the data is replaced.
-      setFrozen(null);
+      setFreezeGen((g) => g + 1); // re-freeze snapshot from refreshed data
       setState((data.state ?? data) as TrackflixState);
     } catch {
       setToast("Couldn\u2019t refresh \u2014 check your connection");
