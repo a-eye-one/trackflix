@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { checkCatalogAdmin } from "@/lib/admin-guard";
 import { getStateForUser } from "@/lib/state";
 import { currentBadgeYear } from "@/lib/logic";
+import { sendDuePushes } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -145,9 +146,13 @@ export async function POST(req: Request) {
     create: { id: 1, lastRefreshedAt: new Date(), badgeYear },
   });
 
+  // A refresh can make seasons due (badge cleared / seasonCount bumped):
+  // send one batched push per affected user. Fail-soft inside.
+  const notifications = await sendDuePushes();
   return NextResponse.json({
     ok: true,
     refreshed: entries.length,
+    notifications,
     ...(userId ? { state: await getStateForUser(userId) } : {}),
   });
 }

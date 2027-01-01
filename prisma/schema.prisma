@@ -18,6 +18,8 @@ model User {
   updatedAt     DateTime     @updatedAt @map("updated_at")
   userSeries    UserSeries[]
   reviews       Review[]
+  notifications NewSeasonNotification[]
+  pushSubscriptions PushSubscription[]
 
   @@map("users")
 }
@@ -43,6 +45,7 @@ model Series {
   updatedAt       DateTime     @updatedAt @map("updated_at")
   userSeries      UserSeries[]
   reviews         Review[]
+  notifications   NewSeasonNotification[]
 
   @@index([platform])
   @@map("series")
@@ -103,4 +106,40 @@ model CatalogSettings {
   updatedBy           String?  @map("updated_by")
 
   @@map("catalog_settings")
+}
+
+/// One row per (user, series, season): the new-season notification
+/// dedupe record. Created "pending" while the season is upcoming for a
+/// show the user rated >= 7 (or directly "due" if already out), flips
+/// to "due" once the season is out, and "seen" once the first-open
+/// popup is closed. Never repeats for the same season.
+model NewSeasonNotification {
+  userId    String    @map("user_id")
+  seriesId  String    @map("series_id")
+  season    Int
+  state     String    @default("pending") // pending | due | seen
+  pushedAt  DateTime? @map("pushed_at")
+  seenAt    DateTime? @map("seen_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  series    Series    @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+
+  @@id([userId, seriesId, season])
+  @@index([userId, state])
+  @@map("new_season_notifications")
+}
+
+/// Web Push subscription for one browser/device of one user.
+model PushSubscription {
+  endpoint  String   @id
+  userId    String   @map("user_id")
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }

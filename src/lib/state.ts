@@ -1,6 +1,12 @@
 import { prisma } from "@/lib/db";
 import { currentBadgeYear, effectiveNewSeason, type SeriesItem, type Status } from "@/lib/logic";
 import { DEFAULT_SETTINGS, type CatalogSettings } from "@/lib/catalog-settings";
+import {
+  pushConfigured,
+  syncNotificationsForUser,
+  vapidPublicKey,
+  type DueNotification,
+} from "@/lib/notifications";
 
 export interface TrackflixState {
   series: SeriesItem[];
@@ -9,6 +15,10 @@ export interface TrackflixState {
   isAdmin: boolean;
   criteria: CatalogSettings;
   user: { email: string; name: string | null; image: string | null };
+  /** Due, unseen new-season notifications (rated >= 7, season out). */
+  notifications: DueNotification[];
+  pushConfigured: boolean;
+  vapidPublicKey: string | null;
 }
 
 export function isAdminEmail(email: string | null | undefined): boolean {
@@ -83,7 +93,11 @@ export async function getStateForUser(userId: string): Promise<TrackflixState> {
     ]),
   );
 
+  const notifications = await syncNotificationsForUser(userId);
   return {
+    notifications,
+    pushConfigured: pushConfigured(),
+    vapidPublicKey: vapidPublicKey(),
     badgeYear: currentBadgeYear(),
     lastRefreshedAt: meta?.lastRefreshedAt?.toISOString() ?? null,
     isAdmin: isAdminEmail(user.email),
