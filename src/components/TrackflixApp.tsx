@@ -476,7 +476,7 @@ export default function TrackflixApp({
 
   const counts = useMemo(() => listCounts(state.series), [state.series]);
 
-  const visible = useMemo(
+  const rawVisible = useMemo(
     () =>
       state.series
         .filter(
@@ -499,6 +499,21 @@ export default function TrackflixApp({
         .map(({ s }) => s),
     [state.series, list, platform, query],
   );
+
+  // Freeze-in-place (To Watch): snapshot membership/order on entry;
+  // saves update cards in place, nothing moves until tab leave/re-entry/reload.
+  const freezeKey = `${list}|${platform}|${query}`;
+  const [frozen, setFrozen] = useState<{ key: string; ids: string[] } | null>(null);
+  useEffect(() => {
+    if (list === "toWatch") setFrozen({ key: freezeKey, ids: rawVisible.map((s) => s.id) });
+    else setFrozen(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [freezeKey]);
+  const visible = useMemo(() => {
+    if (list !== "toWatch" || !frozen || frozen.key !== freezeKey) return rawVisible;
+    const byId = new Map(state.series.map((s) => [s.id, s]));
+    return frozen.ids.map((id) => byId.get(id)).filter((s): s is SeriesItem => !!s);
+  }, [list, frozen, freezeKey, rawVisible, state.series]);
 
   const clampedIndex = Math.min(index, Math.max(0, visible.length - 1));
   const current: SeriesItem | undefined = visible[clampedIndex];
@@ -634,6 +649,7 @@ export default function TrackflixApp({
       if (!res.ok) throw new Error("Refresh failed");
       const data = await res.json();
       // Keep tab/filter/search/index: only the data is replaced.
+      setFrozen(null);
       setState((data.state ?? data) as TrackflixState);
     } catch {
       setToast("Couldn\u2019t refresh \u2014 check your connection");
