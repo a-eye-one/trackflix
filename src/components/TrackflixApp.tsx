@@ -47,6 +47,14 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
+function EyeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  );
+}
 function StarIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden>
@@ -206,12 +214,14 @@ function SeriesCard({
   interactive,
   onMutate,
   onShowRatings,
+  onReview,
 }: {
   series: SeriesItem;
   badgeYear: number;
   interactive: boolean;
   onMutate: (url: string, body: unknown) => Promise<void>;
   onShowRatings: (s: SeriesItem) => void;
+  onReview: (s: SeriesItem) => void;
 }) {
   const through = series.watchedThroughSeason ?? 0;
   const fullyWatched =
@@ -263,17 +273,10 @@ function SeriesCard({
             <p className="comment">“{series.review.comment}”</p>
           )}
         </div>
-        <button
-          type="button"
-          className="ratings-eye"
-          aria-label={`Review and ratings for ${series.title}`}
-          title="Review / ratings"
-          disabled={!interactive}
-          tabIndex={tab}
-          onClick={() => onShowRatings(series)}
-        >
-          <StarIcon />
-        </button>
+        <div className="review-icons">
+          <button type="button" className="ratings-eye" aria-label={`Ratings for ${series.title}`} title="Ratings" disabled={!interactive} tabIndex={tab} onClick={() => onShowRatings(series)}><EyeIcon /></button>
+          <button type="button" className="ratings-eye" aria-label={`Review ${series.title}`} title="Review" disabled={!interactive} tabIndex={tab} onClick={() => onReview(series)}><StarIcon /></button>
+        </div>
       </div>
 
       <div className="card-spacer" />
@@ -313,6 +316,7 @@ function SeriesCard({
           <>
             <a className="watch-btn watching" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Continue watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) e.preventDefault(); }}>▶ Continue Watching</a>
             <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "stopWatching" })}>Stop Watching</button>
+            <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
           </>
         ) : series.status === "disliked" ? (
           <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Watch anyways on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Watch Anyways</a>
@@ -322,7 +326,10 @@ function SeriesCard({
             <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
           </>
         ) : (
+          <>
           <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Start watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Start Watching</a>
+            <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
+          </>
         )}
       </div>
     </div>
@@ -912,6 +919,7 @@ export default function TrackflixApp({
                     interactive={isCurrent && !settling}
                     onMutate={mutate}
                     onShowRatings={setRatingsFor}
+                    onReview={setReviewing}
                   />
                 </article>
               );
