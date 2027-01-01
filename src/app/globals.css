@@ -1521,3 +1521,7 @@ body{display:flex;flex-direction:column}
 /* Card bottom: one contextual line, fits one line on phone */
 .card-bottom{flex-wrap:nowrap!important;white-space:nowrap}
 .card-bottom .watch-btn,.card-bottom .nope-btn{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;font-size:clamp(12px,3.6vw,14px)}
+
+/* Eye (ratings) + star (review); inset card-bottom from card edges */
+.review-icons{display:flex;gap:6px;align-self:center;flex:none}
+.card-bottom{width:auto;margin-left:6px;margin-right:6px}
