@@ -58,7 +58,7 @@ function EyeIcon() {
 }
 
 /** Popup with every rating: mine, RT / Metacritic / IMDb, Trackflix average. */
-function RatingsModal({ series, onClose }: { series: SeriesItem; onClose: () => void }) {
+function RatingsModal({ series, onClose, onReview }: { series: SeriesItem; onClose: () => void; onReview: (s: SeriesItem) => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
@@ -100,6 +100,7 @@ function RatingsModal({ series, onClose }: { series: SeriesItem; onClose: () => 
             ) : <strong>No ratings yet</strong>}
           </div>
         </div>
+        <button type="button" className="about-close ratings-close" onClick={() => onReview(series)}>★ {series.review?.rating ? `Edit review · ${series.review.rating}/10` : "Review"}</button>
         <button type="button" className="about-close ratings-close" onClick={onClose}>Close</button>
       </div>
     </div>
@@ -206,14 +207,12 @@ function SeriesCard({
   badgeYear,
   interactive,
   onMutate,
-  onReview,
   onShowRatings,
 }: {
   series: SeriesItem;
   badgeYear: number;
   interactive: boolean;
   onMutate: (url: string, body: unknown) => Promise<void>;
-  onReview: (s: SeriesItem) => void;
   onShowRatings: (s: SeriesItem) => void;
 }) {
   const through = series.watchedThroughSeason ?? 0;
@@ -312,45 +311,21 @@ function SeriesCard({
       </div>
 
       <div className="card-bottom">
-        <button
-          className={`review-btn${series.review?.rating ? " has-review" : ""}`}
-          disabled={!interactive}
-          tabIndex={tab}
-          onClick={() => onReview(series)}
-        >
-          ★ {series.review?.rating ? `${series.review.rating}/10` : "Review"}
-        </button>
-        <button
-          type="button"
-          className={`nope-btn${series.status === "disliked" ? " active" : ""}`}
-          aria-pressed={series.status === "disliked"}
-          aria-label={series.status === "disliked" ? `Undo Nope for ${series.title}` : `Nope, didn't like ${series.title}`}
-          disabled={!interactive}
-          tabIndex={tab}
-          onClick={() =>
-            onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })
-          }
-        >
-          ✕ Nope
-        </button>
-        <a
-          className={`watch-btn${series.status === "watching" ? " watching" : ""}`}
-          href={watchUrl(series)}
-          target="_blank"
-          rel="noopener noreferrer"
-          tabIndex={tab}
-          aria-label={`Watch now on ${series.platformLabel}`}
-          aria-hidden={!interactive || undefined}
-          onClick={(e) => {
-            if (!interactive) {
-              e.preventDefault();
-              return;
-            }
-            onMutate("/api/marks", { seriesId: series.id, action: "watchNow" });
-          }}
-        >
-          ▶ Watch Now
-        </a>
+        {series.status === "watching" ? (
+          <>
+            <a className="watch-btn watching" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Continue watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) e.preventDefault(); }}>▶ Continue Watching</a>
+            <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "stopWatching" })}>Stop Watching</button>
+          </>
+        ) : series.status === "disliked" ? (
+          <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Watch anyways on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Watch Anyways</a>
+        ) : fullyWatched ? (
+          <>
+            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Watch again on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Watch Again</a>
+            <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
+          </>
+        ) : (
+          <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Start watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Start Watching</a>
+        )}
       </div>
     </div>
   );
@@ -938,7 +913,6 @@ export default function TrackflixApp({
                     badgeYear={state.badgeYear}
                     interactive={isCurrent && !settling}
                     onMutate={mutate}
-                    onReview={setReviewing}
                     onShowRatings={setRatingsFor}
                   />
                 </article>
@@ -1008,6 +982,7 @@ export default function TrackflixApp({
         <RatingsModal
           series={state.series.find((x) => x.id === ratingsFor.id) ?? ratingsFor}
           onClose={() => setRatingsFor(null)}
+          onReview={(s) => { setRatingsFor(null); setReviewing(s); }}
         />
       )}
 
