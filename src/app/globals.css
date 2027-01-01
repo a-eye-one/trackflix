@@ -1527,3 +1527,10 @@ body{display:flex;flex-direction:column}
 .card-bottom{width:auto;margin-left:6px;margin-right:6px}
 
 .card-bottom{gap:6px}.card-bottom .watch-btn,.card-bottom .nope-btn{padding:0 4px;font-size:clamp(11px,3.2vw,14px)}
+
+/* short button labels when space is tight (phones) */
+.label-short { display: none; }
+@media (max-width: 640px) {
+  .label-full { display: none; }
+  .label-short { display: inline; }
+}

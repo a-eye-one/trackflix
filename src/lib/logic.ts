@@ -135,19 +135,52 @@ export function watchUrl(s: Pick<SeriesItem, "platform" | "title">): string {
 }
 
 /**
+ * "★ New S3 2027" badge text from a label like "Season 3 · Jan 7, 2027",
+ * or null once that season is out (premiere date reached, in
+ * America/New_York). Month-only labels hide after that month; year-only
+ * labels show through the badge year.
+ */
+export function newSeasonBadgeText(
+  label: string | null,
+  badgeYear: number,
+  now: Date = new Date(),
+): string | null {
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+  }).format(now); // YYYY-MM-DD
+  const datePart = label?.split("·")[1]?.trim() ?? "";
+  const months: Record<string, string> = {
+    Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06",
+    Jul: "07", Aug: "08", Sep: "09", Oct: "10", Nov: "11", Dec: "12",
+  };
+  const full = datePart.match(/^([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/);
+  const monthOnly = datePart.match(/^([A-Z][a-z]{2}) (\d{4})$/);
+  if (full && months[full[1]]) {
+    const premiere = `${full[3]}-${months[full[1]]}-${full[2].padStart(2, "0")}`;
+    if (today >= premiere) return null;
+  } else if (monthOnly && months[monthOnly[1]]) {
+    if (today.slice(0, 7) > `${monthOnly[2]}-${months[monthOnly[1]]}`) return null;
+  }
+  const season = label?.match(/Season (\d+)/)?.[1];
+  return season ? `★ New S${season} ${badgeYear}` : `★ New ${badgeYear}`;
+}
+
+/**
  * Status badge shown on the card, or null.
  * Fully watched: green "✓ WATCHED" badge (season pills show progress).
- * Otherwise a gold "★ NEW IN <badgeYear>" when flagged.
+ * Otherwise a gold "★ New Sx <badgeYear>" while that season is upcoming.
  */
 export function statusBadge(
   s: SeriesItem,
   badgeYear: number,
+  now: Date = new Date(),
 ): { text: string; kind: "progress" | "new" } | null {
   if (s.status === "watched" && seasonsRemaining(s) === 0) {
     return { text: "✓ WATCHED", kind: "progress" };
   }
   if (s.newSeason) {
-    return { text: `★ NEW IN ${badgeYear}`, kind: "new" };
+    const text = newSeasonBadgeText(s.newSeasonLabel, badgeYear, now);
+    if (text) return { text, kind: "new" };
   }
   return null;
 }
