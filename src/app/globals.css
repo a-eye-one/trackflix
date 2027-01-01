@@ -1506,3 +1506,14 @@ body{display:flex;flex-direction:column}
 
 .install-modal-backdrop{position:fixed!important;inset:0!important;height:100dvh;display:flex!important;align-items:center!important;justify-content:center!important;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))!important;box-sizing:border-box}
 .install-modal{margin:auto}
+.admin-tabs{display:flex;gap:8px;margin:10px 0 14px}
+.admin-tab{border:1px solid var(--border);background:var(--surface);color:var(--dim);border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.admin-tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.admin-user{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.admin-user:last-child{border-bottom:0}
+.admin-user img,.admin-user-fallback{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none}
+.admin-user-fallback{display:flex;align-items:center;justify-content:center;background:var(--surface2);font-weight:800;color:var(--dim)}
+.admin-user-main{display:grid;gap:2px;min-width:0;flex:1}
+.admin-user-main strong{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admin-user-main small{color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admin-user-meta{color:var(--dim);font-size:12px;text-align:right;flex:none;line-height:1.5}

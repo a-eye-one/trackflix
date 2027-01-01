@@ -8,6 +8,9 @@ export default function AdminSettings({email}:{email:string}){
   const [s,setS]=useState<CatalogSettings>(DEFAULT_SETTINGS);
   const [criteria,setCriteria]=useState(""); const [status,setStatus]=useState("Loading…");
   const [saving,setSaving]=useState(false);
+  const [tab,setTab]=useState<"criteria"|"users">("criteria");
+  const [users,setUsers]=useState<any[]|null>(null); const [usersStatus,setUsersStatus]=useState("");
+  useEffect(()=>{if(tab!=="users"||users)return; setUsersStatus("Loading…"); fetch("/api/admin/users",{cache:"no-store"}).then(async r=>{const d=await r.json(); if(!r.ok)throw new Error(d.error||"Failed"); setUsers(d.users); setUsersStatus("");}).catch(e=>setUsersStatus(e.message));},[tab,users]);
   useEffect(()=>{fetch("/api/admin/settings",{cache:"no-store"}).then(async r=>{
     const d=await r.json(); if(!r.ok)throw new Error(d.error||"Failed");
     setS(d.settings); setCriteria(d.criteria); setStatus("");
@@ -33,6 +36,8 @@ export default function AdminSettings({email}:{email:string}){
       <Brand suffix="ADMIN" tagline="SERIES ADDITION CRITERIA"/>
       <Link className="admin-back" href="/">← Back to app</Link>
     </header>
+    <nav className="admin-tabs"><button className={tab==="criteria"?"admin-tab on":"admin-tab"} onClick={()=>setTab("criteria")}>Criteria</button><button className={tab==="users"?"admin-tab on":"admin-tab"} onClick={()=>setTab("users")}>Users{users?` (${users.length})`:""}</button></nav>
+    {tab==="users"?<section className="admin-card">{usersStatus&&<p className="admin-status">{usersStatus}</p>}{users&&users.map(u=><div className="admin-user" key={u.id}>{u.image?<img src={u.image} alt="" width={36} height={36}/>:<span className="admin-user-fallback">{(u.name||u.email||"?")[0].toUpperCase()}</span>}<span className="admin-user-main"><strong>{u.name||"—"}{u.isAdmin?" · admin":""}</strong><small>{u.email}</small></span><span className="admin-user-meta">{u.marks} marks · {u.reviews} reviews<br/>joined {new Date(u.createdAt).toLocaleDateString()}</span></div>)}</section>:<>
     <p className="admin-sub">Signed in as {email}. A series must clear the required number of rating signals to be added by refresh.</p>
     <section className="admin-card">
       {slider("Rotten Tomatoes at least","minRottenTomatoes",0,100,1,"%")}
@@ -57,6 +62,6 @@ export default function AdminSettings({email}:{email:string}){
       {s.updatedAt&&<p className="admin-sub">Last updated {new Date(s.updatedAt).toLocaleString()}{s.updatedBy?` by ${s.updatedBy}`:""}</p>}
       <button className="admin-save" onClick={save} disabled={saving}>{saving?"Saving…":"Save criteria"}</button>
       {status&&<p className="admin-status" role="status">{status}</p>}
-    </section>
+    </section></>}
   </main>;
 }
