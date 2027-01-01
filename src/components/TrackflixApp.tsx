@@ -47,12 +47,10 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-function EyeIcon() {
+function StarIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden>
-      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <circle cx="12" cy="12" r="1.15" fill="currentColor" />
+      <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="currentColor" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -268,13 +266,13 @@ function SeriesCard({
         <button
           type="button"
           className="ratings-eye"
-          aria-label={`See all ratings for ${series.title}`}
-          title="See all ratings"
+          aria-label={`Review and ratings for ${series.title}`}
+          title="Review / ratings"
           disabled={!interactive}
           tabIndex={tab}
           onClick={() => onShowRatings(series)}
         >
-          <EyeIcon />
+          <StarIcon />
         </button>
       </div>
 
