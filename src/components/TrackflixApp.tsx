@@ -316,6 +316,7 @@ function SeriesCard({
           <>
             <a className="watch-btn watching" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Continue watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) e.preventDefault(); }}>▶ Continue Watching</a>
             <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "stopWatching" })}>Stop Watching</button>
+            <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
           </>
         ) : series.status === "disliked" ? (
           <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Watch anyways on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Watch Anyways</a>
@@ -325,7 +326,10 @@ function SeriesCard({
             <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
           </>
         ) : (
+          <>
           <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Start watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Start Watching</a>
+            <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
+          </>
         )}
       </div>
     </div>

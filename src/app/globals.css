@@ -1525,3 +1525,5 @@ body{display:flex;flex-direction:column}
 /* Eye (ratings) + star (review); inset card-bottom from card edges */
 .review-icons{display:flex;gap:6px;align-self:center;flex:none}
 .card-bottom{width:auto;margin-left:6px;margin-right:6px}
+
+.card-bottom{gap:6px}.card-bottom .watch-btn,.card-bottom .nope-btn{padding:0 4px;font-size:clamp(11px,3.2vw,14px)}
