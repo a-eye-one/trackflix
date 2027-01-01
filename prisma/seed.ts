@@ -26,10 +26,13 @@ async function main() {
       newSeasonLabel: s.newSeasonLabel,
       sortOrder: index,
     };
+    const { newSeason, newSeasonLabel, ...seedUpdate } = data;
     await prisma.series.upsert({
       where: { id: s.id },
-      // Ratings are populated in DB by catalog sweep; seed never overwrites them.
-      update: data,
+      // Ratings and new-season badges are owned by the catalog refresh;
+      // seed (runs on every Render boot) must never overwrite them, or
+      // refreshed badges revert to catalog.json's stale labels.
+      update: seedUpdate,
       create: {
         id: s.id,
         ...data,

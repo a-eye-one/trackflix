@@ -120,7 +120,7 @@ describe("badges, search, watch urls", () => {
   it("no watched-through badge; new badge shows instead", () => {
     const s = item({ watchedThroughSeason: 2, seasonCount: 5, newSeason: true });
     expect(statusBadge(s, 2026)).toEqual({
-      text: "★ NEW IN 2026",
+      text: "★ New 2026",
       kind: "new",
     });
     expect(statusBadge(item({ watchedThroughSeason: 2, seasonCount: 5 }), 2026)).toBeNull();
@@ -134,9 +134,28 @@ describe("badges, search, watch urls", () => {
   });
 
   it("new badge", () => {
-    expect(statusBadge(item({ newSeason: true }), 2026)?.text).toBe(
-      "★ NEW IN 2026",
-    );
+    expect(
+      statusBadge(
+        item({ newSeason: true, newSeasonLabel: "Season 3 · Jan 7, 2027" }),
+        2027,
+        new Date("2027-01-01T12:00:00Z"),
+      )?.text,
+    ).toBe("★ New S3 2027");
+    // hidden once the season is out
+    expect(
+      statusBadge(
+        item({ newSeason: true, newSeasonLabel: "Season 3 · Jan 7, 2027" }),
+        2027,
+        new Date("2027-01-07T12:00:00Z"),
+      ),
+    ).toBeNull();
+    expect(
+      statusBadge(
+        item({ newSeason: true, newSeasonLabel: "Season 3 · 2027" }),
+        2027,
+        new Date("2027-06-01T12:00:00Z"),
+      )?.text,
+    ).toBe("★ New S3 2027");
     expect(statusBadge(item({}), 2026)).toBeNull();
   });
 
