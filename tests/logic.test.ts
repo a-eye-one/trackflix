@@ -298,3 +298,15 @@ describe("new-season notification trigger", () => {
     expect(newSeasonInfo("Coming soon")).toBeNull();
   });
 });
+
+import { isNewerAppVersion } from "../src/lib/logic";
+describe("pull-refresh app update", () => {
+  it("reloads only on a real version change", () => {
+    expect(isNewerAppVersion("abc", "def")).toBe(true);
+    expect(isNewerAppVersion("abc", "abc")).toBe(false);
+    expect(isNewerAppVersion("dev", "def")).toBe(false);
+    expect(isNewerAppVersion("abc", "dev")).toBe(false);
+    expect(isNewerAppVersion(null, "def")).toBe(false);
+    expect(isNewerAppVersion("abc", undefined)).toBe(false);
+  });
+});

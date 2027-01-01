@@ -11,6 +11,7 @@ import {
   ptrIntent,
   ptrProgress,
   ptrShouldRefresh,
+  isNewerAppVersion,
   ptrVisualPull,
   PTR_THRESHOLD,
   newSeasonBadgeText,
@@ -694,9 +695,25 @@ export default function TrackflixApp({
       const res = await fetch("/api/state", { cache: "no-store" });
       if (!res.ok) throw new Error("Refresh failed");
       const data = await res.json();
+      const fresh = (data.state ?? data) as TrackflixState;
+      // A newer build is deployed: take it now instead of needing a
+      // close/reopen. Update the SW, keep tab/filter/search/card, reload.
+      if (isNewerAppVersion(state.appVersion, fresh.appVersion)) {
+        try {
+          sessionStorage.setItem("trackflix-ui", JSON.stringify({ list, platform, query, index: clampedIndex }));
+        } catch { /* private mode */ }
+        setToast("Updating to the latest version\u2026");
+        try {
+          const reg = await navigator.serviceWorker?.getRegistration();
+          await reg?.update();
+          reg?.waiting?.postMessage({ type: "SKIP_WAITING" });
+        } catch { /* reload below still fetches fresh HTML/JS */ }
+        window.location.reload();
+        return;
+      }
       // Keep tab/filter/search/index: only the data is replaced.
       setFreezeGen((g) => g + 1); // re-freeze snapshot from refreshed data
-      setState((data.state ?? data) as TrackflixState);
+      setState(fresh);
     } catch {
       setToast("Couldn\u2019t refresh \u2014 check your connection");
     } finally {
@@ -704,6 +721,23 @@ export default function TrackflixApp({
       setPullY(0);
     }
   }
+
+  // Restore tab/filter/search/card after a pull-refresh version update.
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem("trackflix-ui");
+      if (!raw) return;
+      sessionStorage.removeItem("trackflix-ui");
+      const ui = JSON.parse(raw) as { list?: string; platform?: string; query?: string; index?: number };
+      if (ui.list && LISTS.some((l) => l.key === ui.list)) setList(ui.list as ListKey);
+      if (typeof ui.platform === "string") setPlatform(ui.platform);
+      if (typeof ui.query === "string") setQuery(ui.query);
+      if (typeof ui.index === "number" && ui.index > 0) {
+        const t = setTimeout(() => { setIndex(ui.index as number); setDisplayIndex(ui.index as number); }, 60);
+        return () => clearTimeout(t);
+      }
+    } catch { /* ignore */ }
+  }, []);
   function onShellPointerDown(e: React.PointerEvent) {
     if (!standalone || refreshing || reviewing || ratingsFor || aboutOpen || menuOpen) return;
     if (e.pointerType === "mouse") return;
