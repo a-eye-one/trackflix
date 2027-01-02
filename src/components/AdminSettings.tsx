@@ -12,15 +12,21 @@ export default function AdminSettings({email}:{email:string}){
   const [tab,setTab]=useState<"criteria"|"users">("criteria");
   const [users,setUsers]=useState<AdminUser[]|null>(null); const [usersStatus,setUsersStatus]=useState("");
   const [headerVisible,setHeaderVisible]=useState(true);
-  const scrollTracker=useRef({lastY:0,accum:0,showY:0});
+  const [tabsVisible,setTabsVisible]=useState(true);
+  const scrollTracker=useRef({lastY:0,headerAccum:0,tabsAccum:0,showY:0});
   useEffect(()=>{
     const onScroll=()=>{
       const y=window.scrollY; const tr=scrollTracker.current; const delta=y-tr.lastY; tr.lastY=y;
-      if(y<=8){setHeaderVisible(true); tr.accum=0; tr.showY=y; return;}
+      if(y<=8){setHeaderVisible(true); setTabsVisible(true); tr.headerAccum=0; tr.tabsAccum=0; tr.showY=y; return;}
       if(delta===0)return;
-      tr.accum=Math.sign(delta)===Math.sign(tr.accum)?tr.accum+delta:delta;
-      if(y>80&&y>tr.showY+120&&tr.accum>28){setHeaderVisible(false); tr.accum=0;}
-      else if(tr.accum<-12){setHeaderVisible(true); tr.showY=y; tr.accum=0;}
+      tr.headerAccum=Math.sign(delta)===Math.sign(tr.headerAccum)?tr.headerAccum+delta:delta;
+      tr.tabsAccum=Math.sign(delta)===Math.sign(tr.tabsAccum)?tr.tabsAccum+delta:delta;
+      // Header: hide scrolling down, show scrolling up.
+      if(y>80&&y>tr.showY+120&&tr.headerAccum>28){setHeaderVisible(false); tr.headerAccum=0;}
+      else if(tr.headerAccum<-12){setHeaderVisible(true); tr.showY=y; tr.headerAccum=0;}
+      // Bottom tabs: opposite — hide scrolling up, show scrolling down.
+      if(tr.tabsAccum<-28){setTabsVisible(false); tr.tabsAccum=0;}
+      else if(tr.tabsAccum>12){setTabsVisible(true); tr.tabsAccum=0;}
     };
     window.addEventListener("scroll",onScroll,{passive:true});
     return ()=>window.removeEventListener("scroll",onScroll);
@@ -51,7 +57,7 @@ export default function AdminSettings({email}:{email:string}){
       <Brand suffix="ADMIN" tagline="SERIES ADDITION CRITERIA"/>
       <Link className="admin-back" href="/">← Back to app</Link>
     </header>
-    <nav className={headerVisible?"admin-tabs":"admin-tabs admin-tabs-hidden"}><button className={tab==="criteria"?"admin-tab on":"admin-tab"} onClick={()=>setTab("criteria")}>Criteria</button><button className={tab==="users"?"admin-tab on":"admin-tab"} onClick={()=>setTab("users")}>Users{users?` (${users.length})`:""}</button></nav>
+    <nav className={tabsVisible?"admin-tabs":"admin-tabs admin-tabs-hidden"}><button className={tab==="criteria"?"admin-tab on":"admin-tab"} onClick={()=>setTab("criteria")}>Criteria</button><button className={tab==="users"?"admin-tab on":"admin-tab"} onClick={()=>setTab("users")}>Users{users?` (${users.length})`:""}</button></nav>
     {tab==="users"?<section className="admin-card">{usersStatus&&<p className="admin-status">{usersStatus}</p>}{users&&users.map(u=><div className="admin-user" key={u.id}>{u.image?<img src={u.image} alt="" width={36} height={36}/>:<span className="admin-user-fallback">{(u.name||u.email||"?")[0].toUpperCase()}</span>}<span className="admin-user-main"><strong>{u.name||"—"}{u.isAdmin?" · admin":""}</strong><small>{u.email}</small></span><span className="admin-user-meta">{u.marks} marks · {u.reviews} reviews<br/>joined {new Date(u.createdAt).toLocaleDateString()}</span></div>)}</section>:<>
     <p className="admin-sub">Signed in as {email}. A series must clear the required number of rating signals to be added by refresh.</p>
     <section className="admin-card">
