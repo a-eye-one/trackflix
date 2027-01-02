@@ -96,13 +96,6 @@ export function inList(s: SeriesItem, list: ListKey): boolean {
   }
 }
 
-/** Watching series with at least one season watched also get a Watched button. */
-export function showWatchedButton(
-  s: Pick<SeriesItem, "status" | "watchedThroughSeason">,
-): boolean {
-  return s.status === "watching" && (s.watchedThroughSeason ?? 0) >= 1;
-}
-
 export function listCounts(series: SeriesItem[]): Record<ListKey, number> {
   const counts = { toWatch: 0, all: 0, watching: 0, watched: 0, disliked: 0 };
   for (const s of series) {
