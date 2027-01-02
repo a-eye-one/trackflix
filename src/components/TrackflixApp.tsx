@@ -67,7 +67,7 @@ async function enablePushAlerts(vapidPublicKey: string | null): Promise<string> 
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
     return standalone
       ? "Push isn\u2019t supported on this device \u2014 you\u2019ll still get the in-app popup."
-      : "Install Trackflix to your home screen first, then enable alerts from the installed app.";
+      : "Install Trackflix to your home screen first, then turn on notifications from the installed app.";
   }
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return "Notifications are off for Trackflix in your browser settings.";
@@ -82,7 +82,27 @@ async function enablePushAlerts(vapidPublicKey: string | null): Promise<string> 
     body: JSON.stringify(sub.toJSON()),
   });
   if (!res.ok) throw new Error("Couldn\u2019t save the subscription \u2014 try again.");
-  return "New-season alerts on for this device.";
+  return "Notifications on for this device.";
+}
+
+async function currentPushSubscription(): Promise<PushSubscription | null> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+
+/** Unsubscribe this device and remove its stored subscription. */
+async function disablePushAlerts(): Promise<string> {
+  const sub = await currentPushSubscription();
+  if (sub) {
+    await fetch("/api/notifications/subscribe", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ endpoint: sub.endpoint }),
+    }).catch(() => {});
+    await sub.unsubscribe();
+  }
+  return "Notifications off for this device.";
 }
 
 function Stars({ rating }: { rating: number }) {
@@ -486,6 +506,8 @@ export default function TrackflixApp({
   const [refreshing, setRefreshing] = useState(false);
   const [notifDismissed, setNotifDismissed] = useState(false);
   const [pushNote, setPushNote] = useState<string | null>(null);
+  const [notificationsOn, setNotificationsOn] = useState<boolean | null>(null);
+  const [notificationsBusy, setNotificationsBusy] = useState(false);
   const pull = useRef<{ pointerId: number; startX: number; startY: number; active: boolean } | null>(null);
   const deckScrollRef = useRef<HTMLDivElement>(null);
   const scrollTracker = useRef({ lastY: 0, accum: 0, showY: 0, toggleAt: 0 });
@@ -572,13 +594,43 @@ export default function TrackflixApp({
     setAppBadgeCount(notifDismissed ? 0 : state.notifications.length);
   }, [state.notifications.length, notifDismissed]);
 
+  const refreshNotificationsState = useCallback(async () => {
+    try {
+      const sub = await currentPushSubscription();
+      setNotificationsOn(!!sub && typeof Notification !== "undefined" && Notification.permission === "granted");
+    } catch { setNotificationsOn(false); }
+  }, []);
+
+  useEffect(() => { void refreshNotificationsState(); }, [refreshNotificationsState, menuOpen]);
+
   async function enableAlerts() {
     try {
       const note = await enablePushAlerts(state.vapidPublicKey);
       setPushNote(note);
       setToast(note);
     } catch (e) {
-      setToast(e instanceof Error ? e.message : "Couldn\u2019t enable alerts");
+      setToast(e instanceof Error ? e.message : "Couldn\u2019t turn on notifications");
+    } finally {
+      await refreshNotificationsState();
+    }
+  }
+
+  async function toggleNotifications() {
+    if (notificationsBusy) return;
+    setNotificationsBusy(true);
+    try {
+      if (notificationsOn) {
+        const note = await disablePushAlerts();
+        setPushNote(note);
+        setToast(note);
+      } else {
+        await enableAlerts();
+      }
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : "Couldn\u2019t update notifications");
+    } finally {
+      await refreshNotificationsState();
+      setNotificationsBusy(false);
     }
   }
 
@@ -912,9 +964,21 @@ export default function TrackflixApp({
                 <a className="menu-item menu-link" role="menuitem" href="/admin">Admin</a>
               )}
               <ThemeRow />
-              <button className="menu-item" role="menuitem" onClick={() => { setMenuOpen(false); void enableAlerts(); }}>
-                🔔 New-season alerts
-              </button>
+              <div className="notifications-row">
+                <span className="theme-label" id="notifications-label">Notifications</span>
+                <button
+                  type="button"
+                  className={`notifications-toggle${notificationsOn ? " on" : ""}`}
+                  role="switch"
+                  aria-checked={!!notificationsOn}
+                  aria-labelledby="notifications-label"
+                  disabled={notificationsBusy || notificationsOn === null}
+                  onClick={() => void toggleNotifications()}
+                >
+                  <span className="notifications-toggle-thumb" aria-hidden />
+                  <span className="notifications-toggle-text">{notificationsOn ? "On" : "Off"}</span>
+                </button>
+              </div>
               <button className="menu-item" role="menuitem" onClick={() => { setMenuOpen(false); setAboutOpen(true); }}>
                 About
               </button>
@@ -1128,7 +1192,7 @@ export default function TrackflixApp({
                 typeof Notification !== "undefined" &&
                 Notification.permission === "default" && (
                   <button type="button" className="notif-enable" onClick={() => void enableAlerts()}>
-                    🔔 Enable push alerts
+                    Turn on notifications
                   </button>
                 )}
               <button

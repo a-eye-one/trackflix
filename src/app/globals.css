@@ -1135,6 +1135,28 @@ html, body {
 .theme-btn svg { width: 17px; height: 17px; }
 .theme-btn.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
 .theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.notifications-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin-top: 8px; padding: 6px 6px 6px 13px;
+  background: var(--beige-btn); border-radius: 12px;
+}
+.notifications-toggle {
+  position: relative; width: 64px; height: 32px; flex: 0 0 auto;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface2); color: var(--muted);
+  font-size: 12px; font-weight: 800; padding: 0;
+}
+.notifications-toggle.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.notifications-toggle:disabled { opacity: .6; }
+.notifications-toggle-thumb {
+  position: absolute; top: 3px; left: 3px; width: 24px; height: 24px;
+  border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-sm);
+  transition: transform .18s ease;
+}
+.notifications-toggle.on .notifications-toggle-thumb { transform: translateX(32px); }
+.notifications-toggle-text { position: relative; z-index: 1; display: block; padding-left: 24px; }
+.notifications-toggle.on .notifications-toggle-text { padding-left: 0; padding-right: 24px; }
+.notifications-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* Review strip: simple, only my review. Stars small, all 10 one line. */
 .review-label-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
