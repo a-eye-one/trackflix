@@ -15,6 +15,7 @@ import {
   ptrVisualPull,
   PTR_THRESHOLD,
   newSeasonBadgeText,
+  watchAppUrl,
   watchUrl,
   type ListKey,
   type SeriesItem,
@@ -300,6 +301,37 @@ function SeriesCard({
     ? newSeasonBadgeText(series.newSeasonLabel, badgeYear)
     : null;
   const tab = interactive ? undefined : -1; const [pendingSeason, setPendingSeason] = useState<number | null>(null);
+  // Watch: desktop opens the platform search in a new tab explicitly
+  // (the deck's pointer capture can swallow the anchor's own click, so
+  // relying on default navigation made Watch do nothing on web).
+  // Phones/tablets try the streaming app's deep link first — https
+  // links stay in the installed PWA's webview and never reach the app
+  // (Prime/HBO) — copy the title so it can be pasted into the app's
+  // search box if the app lands on home, and fall back to the web
+  // search if the app does not take over.
+  function openWatch(e: React.MouseEvent, markWatching: boolean) {
+    if (!interactive) { e.preventDefault(); return; }
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    if (markWatching) void onMutate("/api/marks", { seriesId: series.id, action: "watchNow" });
+    const web = watchUrl(series);
+    const isMobile =
+      /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+      window.matchMedia("(pointer: coarse)").matches;
+    if (!isMobile) {
+      window.open(web, "_blank", "noopener,noreferrer");
+      return;
+    }
+    void navigator.clipboard?.writeText(series.title).catch(() => {});
+    const app = watchAppUrl(series);
+    if (app === web) { window.location.href = web; return; }
+    const fallback = window.setTimeout(() => {
+      if (document.visibilityState === "visible") window.location.href = web;
+    }, 1400);
+    const cancel = () => window.clearTimeout(fallback);
+    document.addEventListener("visibilitychange", cancel, { once: true });
+    window.location.href = app;
+  }
   return (
     <div className="card-inner">
       <div className="card-top">
@@ -387,19 +419,19 @@ function SeriesCard({
           <>
             <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
             <button type="button" className="nope-btn stop-btn" disabled={!interactive} tabIndex={tab} aria-label={`Stop watching ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "stopWatching" })}>■ <span className="label-full">Stop Watching</span><span className="label-short">Stop</span></button>
-            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Continue watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) e.preventDefault(); }}>▶ <span className="label-full">Continue Watching</span><span className="label-short">Continue</span></a>
+            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Continue watching on ${series.platformLabel}`} onClick={(e) => openWatch(e, false)}>▶ <span className="label-full">Continue Watching</span><span className="label-short">Continue</span></a>
           </>
         ) : series.status === "disliked" ? (
-          <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Watch anyways on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Watch Anyways</a>
+          <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Watch anyways on ${series.platformLabel}`} onClick={(e) => openWatch(e, true)}>▶ Watch Anyways</a>
         ) : fullyWatched ? (
           <>
             <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
-            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Watch again on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Watch Again</a>
+            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Watch again on ${series.platformLabel}`} onClick={(e) => openWatch(e, true)}>▶ Watch Again</a>
           </>
         ) : (
           <>
             <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
-            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Start watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ <span className="label-full">Start Watching</span><span className="label-short">Watch</span></a>
+            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Start watching on ${series.platformLabel}`} onClick={(e) => openWatch(e, true)}>▶ <span className="label-full">Start Watching</span><span className="label-short">Watch</span></a>
           </>
         )}
       </div>
@@ -799,7 +831,7 @@ export default function TrackflixApp({
     // Only exclude true chrome/text entry. Card buttons, season pills and
     // filter pills must still start a pull (click is suppressed if the
     // pull activates), otherwise most of the card is a dead zone.
-    if (target.closest("input, textarea, .bottom-nav, .modal-backdrop, .avatar-wrap")) return;
+    if (target.closest("input, textarea, .bottom-nav, .modal-backdrop, .avatar-wrap, .watch-btn")) return;
     // A scrollable description owns vertical drags that start on it;
     // pull-to-refresh still starts anywhere else on the card.
     if (target.closest(".why.is-scrollable")) return;
@@ -841,6 +873,10 @@ export default function TrackflixApp({
   function onPointerDown(e: React.PointerEvent) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const peekEl = (e.target as HTMLElement).closest<HTMLElement>("[data-peek]");
+    // Controls on the current card own their clicks: capturing the
+    // pointer on the deck retargets the click away from the button/
+    // link, which made Watch (and other card buttons) do nothing.
+    if (!peekEl && (e.target as HTMLElement).closest("a, button, input, textarea, select")) return;
     drag.current = {
       pointerId: e.pointerId,
       startX: e.clientX,

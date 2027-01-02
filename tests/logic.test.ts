@@ -4,6 +4,7 @@ import {
   listCounts,
   matchesSearch,
   statusBadge,
+  watchAppUrl,
   watchUrl,
   type SeriesItem,
 } from "../src/lib/logic";
@@ -186,12 +187,34 @@ describe("badges, search, watch urls", () => {
       expect(url.startsWith("https://")).toBe(true);
     }
     // Prime opens Prime Video search, never Amazon shopping.
+    // Prime uses the app-claimed host, never Amazon shopping.
     expect(watchUrl({ platform: "prime", title: "The Pitt" })).toBe(
-      "https://www.primevideo.com/search?phrase=The%20Pitt",
+      "https://app.primevideo.com/search?phrase=The%20Pitt",
     );
     expect(watchUrl({ platform: "max", title: "The Pitt" })).toBe(
-      "https://play.hbomax.com/search?q=The%20Pitt",
+      "https://play.hbomax.com/search?q=The%20Pitt&query=The%20Pitt",
     );
+  });
+
+  it("mobile watch deep links open the streaming app search", () => {
+    expect(watchAppUrl({ platform: "prime", title: "The Pitt" })).toBe(
+      "aiv://aiv/search?phrase=The%20Pitt",
+    );
+    expect(watchAppUrl({ platform: "max", title: "The Pitt" })).toBe(
+      "hbomax://search?q=The%20Pitt&query=The%20Pitt",
+    );
+    expect(watchAppUrl({ platform: "netflix", title: "The Pitt" })).toBe(
+      "nflx://www.netflix.com/search?q=The%20Pitt",
+    );
+    expect(watchAppUrl({ platform: "disney", title: "The Pitt" })).toBe(
+      "disneyplus://search?q=The%20Pitt",
+    );
+    // Apple/Starz keep the https search (universal link / no scheme).
+    for (const platform of ["apple", "starz"]) {
+      expect(watchAppUrl({ platform, title: "The Pitt" })).toBe(
+        watchUrl({ platform, title: "The Pitt" }),
+      );
+    }
   });
 });
 
