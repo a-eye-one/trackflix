@@ -1528,7 +1528,11 @@ body{display:flex;flex-direction:column}
 
 .install-modal-backdrop{position:fixed!important;inset:0!important;height:100dvh;display:flex!important;align-items:center!important;justify-content:center!important;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))!important;box-sizing:border-box}
 .install-modal{margin:auto}
-.admin-tabs{display:flex;gap:8px;margin:10px 0 14px}
+.admin-shell{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+.admin-head{position:sticky;top:0;z-index:30;margin:-24px -20px 10px;padding:calc(14px + env(safe-area-inset-top,0px)) 20px 12px;background:var(--topbar);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border);transform:translateY(0);transition:transform 300ms ease-out}
+.admin-head-hidden{transform:translateY(-110%)}
+.admin-tabs{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:120;width:min(560px,calc(100% - 40px));display:flex;gap:8px;margin:0;padding:8px;border-radius:28px;background:var(--tabbar);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 12px 32px rgba(0,0,0,.18);transform:translateX(-50%)}
+.admin-tabs .admin-tab{flex:1;padding:10px 16px}
 .admin-tab{border:1px solid var(--border);background:var(--surface);color:var(--dim);border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .admin-tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .admin-user{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}

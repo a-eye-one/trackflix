@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Brand from "@/components/Brand";
 import { ALL_SERVICES, DEFAULT_SETTINGS, type CatalogSettings } from "@/lib/catalog-settings";
 const LABELS:Record<string,string>={netflix:"Netflix",prime:"Prime Video",max:"HBO Max",apple:"Apple TV+",disney:"Disney+",starz:"Starz"};
@@ -11,6 +11,20 @@ export default function AdminSettings({email}:{email:string}){
   const [saving,setSaving]=useState(false);
   const [tab,setTab]=useState<"criteria"|"users">("criteria");
   const [users,setUsers]=useState<AdminUser[]|null>(null); const [usersStatus,setUsersStatus]=useState("");
+  const [headerVisible,setHeaderVisible]=useState(true);
+  const scrollTracker=useRef({lastY:0,accum:0,showY:0});
+  useEffect(()=>{
+    const onScroll=()=>{
+      const y=window.scrollY; const tr=scrollTracker.current; const delta=y-tr.lastY; tr.lastY=y;
+      if(y<=8){setHeaderVisible(true); tr.accum=0; tr.showY=y; return;}
+      if(delta===0)return;
+      tr.accum=Math.sign(delta)===Math.sign(tr.accum)?tr.accum+delta:delta;
+      if(y>80&&y>tr.showY+120&&tr.accum>28){setHeaderVisible(false); tr.accum=0;}
+      else if(tr.accum<-12){setHeaderVisible(true); tr.showY=y; tr.accum=0;}
+    };
+    window.addEventListener("scroll",onScroll,{passive:true});
+    return ()=>window.removeEventListener("scroll",onScroll);
+  },[]);
   useEffect(()=>{if(tab!=="users"||users)return; setUsersStatus("Loading…"); fetch("/api/admin/users",{cache:"no-store"}).then(async r=>{const d=await r.json(); if(!r.ok)throw new Error(d.error||"Failed"); setUsers(d.users); setUsersStatus("");}).catch(e=>setUsersStatus(e.message));},[tab,users]);
   useEffect(()=>{fetch("/api/admin/settings",{cache:"no-store"}).then(async r=>{
     const d=await r.json(); if(!r.ok)throw new Error(d.error||"Failed");
@@ -33,7 +47,7 @@ export default function AdminSettings({email}:{email:string}){
         <input type="number" min={min} max={max} step={step} value={s[k]} onChange={e=>set(k,Number(e.target.value))}/>
       </span></label>);
   return <main className="admin-shell">
-    <header className="admin-head">
+    <header className={headerVisible?"admin-head":"admin-head admin-head-hidden"}>
       <Brand suffix="ADMIN" tagline="SERIES ADDITION CRITERIA"/>
       <Link className="admin-back" href="/">← Back to app</Link>
     </header>
