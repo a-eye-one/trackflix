@@ -3,7 +3,6 @@ import {
   inList,
   listCounts,
   matchesSearch,
-  showWatchedButton,
   statusBadge,
   watchUrl,
   type SeriesItem,
@@ -79,6 +78,18 @@ describe("list semantics", () => {
     expect(inList(s, "watched")).toBe(true);
   });
 
+  it("watching with a season watched is in both Watching and Watched", () => {
+    const s = item({ status: "watching", watchedThroughSeason: 1, seasonCount: 3 });
+    expect(inList(s, "watching")).toBe(true);
+    expect(inList(s, "watched")).toBe(true);
+    expect(inList(s, "toWatch")).toBe(false);
+    expect(listCounts([s])).toEqual({ toWatch: 0, all: 1, watching: 1, watched: 1, disliked: 0 });
+    const none = item({ status: "watching", watchedThroughSeason: null });
+    expect(inList(none, "watched")).toBe(false);
+    const zero = item({ status: "watching", watchedThroughSeason: 0 });
+    expect(inList(zero, "watched")).toBe(false);
+  });
+
   it("fully watched leaves To Watch", () => {
     const s = item({ status: "watched", watchedThroughSeason: 3, seasonCount: 3 });
     expect(inList(s, "toWatch")).toBe(false);
@@ -111,7 +122,7 @@ describe("list semantics", () => {
       toWatch: 58,
       all: 85,
       watching: 3,
-      watched: 34,
+      watched: 36, // 34 watched + 2 watching with >=1 season watched
       disliked: 2,
     });
   });
@@ -309,18 +320,5 @@ describe("pull-refresh app update", () => {
     expect(isNewerAppVersion("abc", "dev")).toBe(false);
     expect(isNewerAppVersion(null, "def")).toBe(false);
     expect(isNewerAppVersion("abc", undefined)).toBe(false);
-  });
-});
-
-describe("showWatchedButton", () => {
-  it("shows for Watching with at least one season watched", () => {
-    expect(showWatchedButton(item({ status: "watching", watchedThroughSeason: 1 }))).toBe(true);
-    expect(showWatchedButton(item({ status: "watching", watchedThroughSeason: 3 }))).toBe(true);
-  });
-  it("hides otherwise", () => {
-    expect(showWatchedButton(item({ status: "watching", watchedThroughSeason: null }))).toBe(false);
-    expect(showWatchedButton(item({ status: "watching", watchedThroughSeason: 0 }))).toBe(false);
-    expect(showWatchedButton(item({ status: null, watchedThroughSeason: 2 }))).toBe(false);
-    expect(showWatchedButton(item({ status: "watched", watchedThroughSeason: 2 }))).toBe(false);
   });
 });

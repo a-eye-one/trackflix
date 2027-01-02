@@ -88,19 +88,16 @@ export function inList(s: SeriesItem, list: ListKey): boolean {
     case "watching":
       return s.status === "watching";
     case "watched":
-      return s.status === "watched";
+      // Watching with >=1 season watched also appears in Watched.
+      return (
+        s.status === "watched" ||
+        (s.status === "watching" && (s.watchedThroughSeason ?? 0) >= 1)
+      );
     case "disliked":
       return s.status === "disliked";
     case "toWatch":
       return s.status !== "watching" && s.status !== "disliked" && seasonsRemaining(s) > 0;
   }
-}
-
-/** Watching series with at least one season watched also get a Watched button. */
-export function showWatchedButton(
-  s: Pick<SeriesItem, "status" | "watchedThroughSeason">,
-): boolean {
-  return s.status === "watching" && (s.watchedThroughSeason ?? 0) >= 1;
 }
 
 export function listCounts(series: SeriesItem[]): Record<ListKey, number> {
