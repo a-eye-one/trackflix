@@ -51,7 +51,7 @@ export default function AdminSettings({email}:{email:string}){
       <Brand suffix="ADMIN" tagline="SERIES ADDITION CRITERIA"/>
       <Link className="admin-back" href="/">← Back to app</Link>
     </header>
-    <nav className="admin-tabs"><button className={tab==="criteria"?"admin-tab on":"admin-tab"} onClick={()=>setTab("criteria")}>Criteria</button><button className={tab==="users"?"admin-tab on":"admin-tab"} onClick={()=>setTab("users")}>Users{users?` (${users.length})`:""}</button></nav>
+    <nav className={headerVisible?"admin-tabs":"admin-tabs admin-tabs-hidden"}><button className={tab==="criteria"?"admin-tab on":"admin-tab"} onClick={()=>setTab("criteria")}>Criteria</button><button className={tab==="users"?"admin-tab on":"admin-tab"} onClick={()=>setTab("users")}>Users{users?` (${users.length})`:""}</button></nav>
     {tab==="users"?<section className="admin-card">{usersStatus&&<p className="admin-status">{usersStatus}</p>}{users&&users.map(u=><div className="admin-user" key={u.id}>{u.image?<img src={u.image} alt="" width={36} height={36}/>:<span className="admin-user-fallback">{(u.name||u.email||"?")[0].toUpperCase()}</span>}<span className="admin-user-main"><strong>{u.name||"—"}{u.isAdmin?" · admin":""}</strong><small>{u.email}</small></span><span className="admin-user-meta">{u.marks} marks · {u.reviews} reviews<br/>joined {new Date(u.createdAt).toLocaleDateString()}</span></div>)}</section>:<>
     <p className="admin-sub">Signed in as {email}. A series must clear the required number of rating signals to be added by refresh.</p>
     <section className="admin-card">
