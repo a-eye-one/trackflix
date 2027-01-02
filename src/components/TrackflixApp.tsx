@@ -13,6 +13,7 @@ import {
   ptrShouldRefresh,
   isNewerAppVersion,
   ptrVisualPull,
+  showWatchedButton,
   PTR_THRESHOLD,
   newSeasonBadgeText,
   watchUrl,
@@ -67,7 +68,7 @@ async function enablePushAlerts(vapidPublicKey: string | null): Promise<string> 
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
     return standalone
       ? "Push isn\u2019t supported on this device \u2014 you\u2019ll still get the in-app popup."
-      : "Install Trackflix to your home screen first, then enable alerts from the installed app.";
+      : "Install Trackflix to your home screen first, then turn on notifications from the installed app.";
   }
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return "Notifications are off for Trackflix in your browser settings.";
@@ -82,7 +83,27 @@ async function enablePushAlerts(vapidPublicKey: string | null): Promise<string> 
     body: JSON.stringify(sub.toJSON()),
   });
   if (!res.ok) throw new Error("Couldn\u2019t save the subscription \u2014 try again.");
-  return "New-season alerts on for this device.";
+  return "Notifications on for this device.";
+}
+
+async function currentPushSubscription(): Promise<PushSubscription | null> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+
+/** Unsubscribe this device and remove its stored subscription. */
+async function disablePushAlerts(): Promise<string> {
+  const sub = await currentPushSubscription();
+  if (sub) {
+    await fetch("/api/notifications/subscribe", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ endpoint: sub.endpoint }),
+    }).catch(() => {});
+    await sub.unsubscribe();
+  }
+  return "Notifications off for this device.";
 }
 
 function Stars({ rating }: { rating: number }) {
@@ -154,8 +175,10 @@ function RatingsModal({ series, onClose, onReview }: { series: SeriesItem; onClo
             ) : <strong>No ratings yet</strong>}
           </div>
         </div>
-        <button type="button" className="about-close ratings-close" onClick={() => onReview(series)}>★ {series.review?.rating ? `Edit review · ${series.review.rating}/10` : "Review"}</button>
-        <button type="button" className="about-close ratings-close" onClick={onClose}>Close</button>
+        <div className="ratings-actions">
+          <button type="button" className="about-close ratings-close ratings-review" onClick={() => onReview(series)}><span className="ratings-review-star" aria-hidden>★</span> {series.review?.rating ? `Edit review · ${series.review.rating}/10` : "Review"}</button>
+          <button type="button" className="about-close ratings-close" onClick={onClose}>Close</button>
+        </div>
       </div>
     </div>
   );
@@ -360,24 +383,27 @@ function SeriesCard({
         </div>
       </div>
 
-      <div className="card-bottom">
+      <div className={`card-bottom${showWatchedButton(series) ? " has-watched" : ""}`}>
         {series.status === "watching" ? (
           <>
-            <a className="watch-btn watching" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Continue watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) e.preventDefault(); }}>▶ <span className="label-full">Continue Watching</span><span className="label-short">Continue</span></a>
-            <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "stopWatching" })}><span className="label-full">Stop Watching</span><span className="label-short">Stop</span></button>
             <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
+            <button type="button" className="nope-btn stop-btn" disabled={!interactive} tabIndex={tab} aria-label={`Stop watching ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "stopWatching" })}>■ <span className="label-full">Stop Watching</span><span className="label-short">Stop</span></button>
+            {showWatchedButton(series) && (
+              <button type="button" className="nope-btn watched-btn" disabled={!interactive} tabIndex={tab} aria-label={`Mark ${series.title} watched`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleWatched" })}>✓ Watched</button>
+            )}
+            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Continue watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) e.preventDefault(); }}>▶ <span className="label-full">Continue Watching</span><span className="label-short">Continue</span></a>
           </>
         ) : series.status === "disliked" ? (
           <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Watch anyways on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Watch Anyways</a>
         ) : fullyWatched ? (
           <>
-            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Watch again on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Watch Again</a>
             <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
+            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Watch again on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Watch Again</a>
           </>
         ) : (
           <>
-          <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Start watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ <span className="label-full">Start Watching</span><span className="label-short">Watch</span></a>
             <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
+            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Start watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ <span className="label-full">Start Watching</span><span className="label-short">Watch</span></a>
           </>
         )}
       </div>
@@ -486,6 +512,8 @@ export default function TrackflixApp({
   const [refreshing, setRefreshing] = useState(false);
   const [notifDismissed, setNotifDismissed] = useState(false);
   const [pushNote, setPushNote] = useState<string | null>(null);
+  const [notificationsOn, setNotificationsOn] = useState<boolean | null>(null);
+  const [notificationsBusy, setNotificationsBusy] = useState(false);
   const pull = useRef<{ pointerId: number; startX: number; startY: number; active: boolean } | null>(null);
   const deckScrollRef = useRef<HTMLDivElement>(null);
   const scrollTracker = useRef({ lastY: 0, accum: 0, showY: 0, toggleAt: 0 });
@@ -572,13 +600,43 @@ export default function TrackflixApp({
     setAppBadgeCount(notifDismissed ? 0 : state.notifications.length);
   }, [state.notifications.length, notifDismissed]);
 
+  const refreshNotificationsState = useCallback(async () => {
+    try {
+      const sub = await currentPushSubscription();
+      setNotificationsOn(!!sub && typeof Notification !== "undefined" && Notification.permission === "granted");
+    } catch { setNotificationsOn(false); }
+  }, []);
+
+  useEffect(() => { void refreshNotificationsState(); }, [refreshNotificationsState, menuOpen]);
+
   async function enableAlerts() {
     try {
       const note = await enablePushAlerts(state.vapidPublicKey);
       setPushNote(note);
       setToast(note);
     } catch (e) {
-      setToast(e instanceof Error ? e.message : "Couldn\u2019t enable alerts");
+      setToast(e instanceof Error ? e.message : "Couldn\u2019t turn on notifications");
+    } finally {
+      await refreshNotificationsState();
+    }
+  }
+
+  async function toggleNotifications() {
+    if (notificationsBusy) return;
+    setNotificationsBusy(true);
+    try {
+      if (notificationsOn) {
+        const note = await disablePushAlerts();
+        setPushNote(note);
+        setToast(note);
+      } else {
+        await enableAlerts();
+      }
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : "Couldn\u2019t update notifications");
+    } finally {
+      await refreshNotificationsState();
+      setNotificationsBusy(false);
     }
   }
 
@@ -912,9 +970,21 @@ export default function TrackflixApp({
                 <a className="menu-item menu-link" role="menuitem" href="/admin">Admin</a>
               )}
               <ThemeRow />
-              <button className="menu-item" role="menuitem" onClick={() => { setMenuOpen(false); void enableAlerts(); }}>
-                🔔 New-season alerts
-              </button>
+              <div className="notifications-row">
+                <span className="theme-label" id="notifications-label">Notifications</span>
+                <button
+                  type="button"
+                  className={`notifications-toggle${notificationsOn ? " on" : ""}`}
+                  role="switch"
+                  aria-checked={!!notificationsOn}
+                  aria-labelledby="notifications-label"
+                  disabled={notificationsBusy || notificationsOn === null}
+                  onClick={() => void toggleNotifications()}
+                >
+                  <span className="notifications-toggle-thumb" aria-hidden />
+                  <span className="notifications-toggle-text">{notificationsOn ? "On" : "Off"}</span>
+                </button>
+              </div>
               <button className="menu-item" role="menuitem" onClick={() => { setMenuOpen(false); setAboutOpen(true); }}>
                 About
               </button>
@@ -1128,7 +1198,7 @@ export default function TrackflixApp({
                 typeof Notification !== "undefined" &&
                 Notification.permission === "default" && (
                   <button type="button" className="notif-enable" onClick={() => void enableAlerts()}>
-                    🔔 Enable push alerts
+                    Turn on notifications
                   </button>
                 )}
               <button

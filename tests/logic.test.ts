@@ -3,6 +3,7 @@ import {
   inList,
   listCounts,
   matchesSearch,
+  showWatchedButton,
   statusBadge,
   watchUrl,
   type SeriesItem,
@@ -308,5 +309,18 @@ describe("pull-refresh app update", () => {
     expect(isNewerAppVersion("abc", "dev")).toBe(false);
     expect(isNewerAppVersion(null, "def")).toBe(false);
     expect(isNewerAppVersion("abc", undefined)).toBe(false);
+  });
+});
+
+describe("showWatchedButton", () => {
+  it("shows for Watching with at least one season watched", () => {
+    expect(showWatchedButton(item({ status: "watching", watchedThroughSeason: 1 }))).toBe(true);
+    expect(showWatchedButton(item({ status: "watching", watchedThroughSeason: 3 }))).toBe(true);
+  });
+  it("hides otherwise", () => {
+    expect(showWatchedButton(item({ status: "watching", watchedThroughSeason: null }))).toBe(false);
+    expect(showWatchedButton(item({ status: "watching", watchedThroughSeason: 0 }))).toBe(false);
+    expect(showWatchedButton(item({ status: null, watchedThroughSeason: 2 }))).toBe(false);
+    expect(showWatchedButton(item({ status: "watched", watchedThroughSeason: 2 }))).toBe(false);
   });
 });

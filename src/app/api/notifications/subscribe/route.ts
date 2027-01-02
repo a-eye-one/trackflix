@@ -34,3 +34,23 @@ export async function POST(req: Request) {
   }
   return NextResponse.json({ ok: true });
 }
+
+/** Remove this device's Web Push subscription for the signed-in user. */
+export async function DELETE(req: Request) {
+  const auth = await requireUserId();
+  if ("response" in auth) return auth.response;
+  let body: { endpoint?: unknown } = {};
+  try { body = await req.json(); } catch { body = {}; }
+  const endpoint = typeof body.endpoint === "string" ? body.endpoint : "";
+  if (!endpoint.startsWith("https://")) {
+    return NextResponse.json({ error: "Invalid subscription" }, { status: 400 });
+  }
+  try {
+    await prisma.pushSubscription.deleteMany({
+      where: { endpoint, userId: auth.userId },
+    });
+  } catch {
+    return NextResponse.json({ error: "Push storage not ready yet" }, { status: 503 });
+  }
+  return NextResponse.json({ ok: true });
+}
