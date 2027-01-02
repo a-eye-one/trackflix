@@ -1571,3 +1571,9 @@ body{display:flex;flex-direction:column}
 .card-bottom.has-watched{gap:4px}
 .card-bottom.has-watched .watch-btn,.card-bottom.has-watched .nope-btn{padding:0 2px;font-size:clamp(10.5px,3vw,13.5px)}
 .nope-btn.watched-btn{background:var(--watched-soft-bg);color:var(--watched-soft-text);border-color:transparent}
+
+/* Eye popup: Review + Close on one line; Edit Review star orange-yellow */
+.ratings-actions{display:flex;flex-wrap:nowrap;gap:8px;margin-top:12px}
+.ratings-actions .ratings-close{flex:1 1 0;min-width:0;width:auto;margin-top:0;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ratings-actions .ratings-review{flex:1.5 1 0}
+.ratings-review-star{color:#f5a623}

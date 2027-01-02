@@ -175,8 +175,10 @@ function RatingsModal({ series, onClose, onReview }: { series: SeriesItem; onClo
             ) : <strong>No ratings yet</strong>}
           </div>
         </div>
-        <button type="button" className="about-close ratings-close" onClick={() => onReview(series)}>★ {series.review?.rating ? `Edit review · ${series.review.rating}/10` : "Review"}</button>
-        <button type="button" className="about-close ratings-close" onClick={onClose}>Close</button>
+        <div className="ratings-actions">
+          <button type="button" className="about-close ratings-close ratings-review" onClick={() => onReview(series)}><span className="ratings-review-star" aria-hidden>★</span> {series.review?.rating ? `Edit review · ${series.review.rating}/10` : "Review"}</button>
+          <button type="button" className="about-close ratings-close" onClick={onClose}>Close</button>
+        </div>
       </div>
     </div>
   );
