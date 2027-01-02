@@ -3,17 +3,18 @@
    - Navigations & API/auth: network-first, never cached (private per-user data).
    - Static assets (/_next/static, icons, images, fonts): cache-first.
    - Offline fallback page for failed navigations. */
-const VERSION = "trackflix-v5";
+const VERSION = "trackflix-v6";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [
   OFFLINE_URL,
   "/manifest.webmanifest",
   "/trackflix-icon.png?v=space2",
-  "/icon-192.png?v=2",
-  "/icon-512.png?v=2",
-  "/icon-maskable-512.png?v=2",
-  "/apple-touch-icon.png?v=2",
+  "/icon-192.png?v=3",
+  "/icon-512.png?v=3",
+  "/icon-maskable-512.png?v=3",
+  "/icon-1024.png?v=3",
+  "/apple-touch-icon.png?v=3",
 ];
 
 self.addEventListener("install", (event) => {
@@ -102,8 +103,8 @@ self.addEventListener("push", (event) => {
       }
       await self.registration.showNotification(title, {
         body: data.body || "",
-        icon: "/icon-192.png?v=2",
-        badge: "/icon-192.png?v=2",
+        icon: "/icon-192.png?v=3",
+        badge: "/icon-192.png?v=3",
         tag: "trackflix-new-season",
         data: { url: data.url || "/" },
       });
