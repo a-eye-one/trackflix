@@ -297,9 +297,17 @@ export const NEW_SEASON_MIN_RATING = 7;
  * iOS (target=_blank included) and never hand off to the streaming
  * app, so on mobile we try the app's own scheme first and fall back
  * to watchUrl() if the app does not take over. Schemes are the ones
- * the apps register (nflx/aiv/hbomax/disneyplus); Apple TV honors its
- * https universal link, and Starz has no documented scheme, so both
- * keep the https search URL.
+ * the apps register (nflx/aiv/disneyplus). HBO Max must NOT use a
+ * custom scheme: hbomax:// is not registered by the current app
+ * (com.wbd.stream), so iOS shows "Safari cannot open the page".
+ * Instead play.hbomax.com claims /search as a universal link in its
+ * apple-app-site-association, so the https search URL opens the app
+ * when installed and the web search when it is not — no error either
+ * way. Apple TV likewise honors its https universal link, and Starz
+ * has no documented scheme, so all three keep the https search URL.
+ * Universal links only fire on a real anchor tap, not on
+ * window.location assignment, so the caller must let the anchor's
+ * default navigation happen for these (see openWatch).
  */
 export function watchAppUrl(s: Pick<SeriesItem, "platform" | "title">): string {
   const q = encodeURIComponent(s.title);
@@ -308,8 +316,6 @@ export function watchAppUrl(s: Pick<SeriesItem, "platform" | "title">): string {
       return `nflx://www.netflix.com/search?q=${q}`;
     case "prime":
       return `aiv://aiv/search?phrase=${q}`;
-    case "max":
-      return `hbomax://search?q=${q}&query=${q}`;
     case "disney":
       return `disneyplus://search?q=${q}`;
     default:

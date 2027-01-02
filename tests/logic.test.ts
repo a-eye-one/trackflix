@@ -222,8 +222,11 @@ describe("badges, search, watch urls", () => {
     expect(watchAppUrl({ platform: "prime", title: "The Pitt" })).toBe(
       "aiv://aiv/search?phrase=The%20Pitt",
     );
+    // HBO Max: no custom scheme (hbomax:// is unregistered in the
+    // current app and Safari errors); the https play.hbomax.com
+    // /search universal link opens the app, web search if missing.
     expect(watchAppUrl({ platform: "max", title: "The Pitt" })).toBe(
-      "hbomax://search?q=The%20Pitt&query=The%20Pitt",
+      "https://play.hbomax.com/search?q=The%20Pitt&query=The%20Pitt",
     );
     expect(watchAppUrl({ platform: "netflix", title: "The Pitt" })).toBe(
       "nflx://www.netflix.com/search?q=The%20Pitt",

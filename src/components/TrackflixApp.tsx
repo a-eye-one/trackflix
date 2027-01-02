@@ -304,27 +304,38 @@ function SeriesCard({
   // Watch: desktop opens the platform search in a new tab explicitly
   // (the deck's pointer capture can swallow the anchor's own click, so
   // relying on default navigation made Watch do nothing on web).
-  // Phones/tablets try the streaming app's deep link first — https
-  // links stay in the installed PWA's webview and never reach the app
-  // (Prime/HBO) — copy the title so it can be pasted into the app's
-  // search box if the app lands on home, and fall back to the web
-  // search if the app does not take over.
+  // Phones/tablets try the streaming app's deep link first, copy the
+  // title so it can be pasted into the app's search box if the app
+  // lands on home, and fall back to the web search if the app does
+  // not take over. Platforms whose app link is the https search URL
+  // itself (HBO Max/Apple universal links, Starz) must navigate via
+  // the anchor's own default action: iOS only honors a universal
+  // link on a real tap, and a custom scheme the app does not
+  // register (hbomax://) makes Safari show "cannot open the page".
+  // With the universal link, an installed app opens to search and a
+  // missing app just loads the web search — no error either way.
   function openWatch(e: React.MouseEvent, markWatching: boolean) {
     if (!interactive) { e.preventDefault(); return; }
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    e.preventDefault();
-    if (markWatching) void onMutate("/api/marks", { seriesId: series.id, action: "watchNow" });
     const web = watchUrl(series);
     const isMobile =
       /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
       window.matchMedia("(pointer: coarse)").matches;
+    if (markWatching) void onMutate("/api/marks", { seriesId: series.id, action: "watchNow" });
     if (!isMobile) {
+      e.preventDefault();
       window.open(web, "_blank", "noopener,noreferrer");
       return;
     }
     void navigator.clipboard?.writeText(series.title).catch(() => {});
     const app = watchAppUrl(series);
-    if (app === web) { window.location.href = web; return; }
+    if (app === web) {
+      // Real anchor tap on the https universal link; drop _blank so
+      // iOS hands it to the app instead of a Safari tab.
+      e.currentTarget.removeAttribute("target");
+      return;
+    }
+    e.preventDefault();
     const fallback = window.setTimeout(() => {
       if (document.visibilityState === "visible") window.location.href = web;
     }, 1400);
