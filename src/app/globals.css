@@ -1566,3 +1566,8 @@ body{display:flex;flex-direction:column}
 .notif-actions { display: flex; gap: 10px; align-items: stretch; }
 .notif-actions .notif-close { flex: 1; }
 .notif-enable { flex: 1; margin-top: 12px; background: var(--surface2); color: var(--text); border: 1px solid var(--border, rgba(127,127,127,.35)); border-radius: 12px; padding: 11px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+
+/* Watching + >=1 season watched: extra Watched button, still one line */
+.card-bottom.has-watched{gap:4px}
+.card-bottom.has-watched .watch-btn,.card-bottom.has-watched .nope-btn{padding:0 2px;font-size:clamp(10.5px,3vw,13.5px)}
+.nope-btn.watched-btn{background:var(--watched-soft-bg);color:var(--watched-soft-text);border-color:transparent}
