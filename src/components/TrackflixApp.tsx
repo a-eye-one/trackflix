@@ -386,24 +386,24 @@ function SeriesCard({
       <div className={`card-bottom${showWatchedButton(series) ? " has-watched" : ""}`}>
         {series.status === "watching" ? (
           <>
-            <a className="watch-btn watching" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Continue watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) e.preventDefault(); }}>▶ <span className="label-full">Continue Watching</span><span className="label-short">Continue</span></a>
-            <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "stopWatching" })}><span className="label-full">Stop Watching</span><span className="label-short">Stop</span></button>
+            <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
+            <button type="button" className="nope-btn stop-btn" disabled={!interactive} tabIndex={tab} aria-label={`Stop watching ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "stopWatching" })}>■ <span className="label-full">Stop Watching</span><span className="label-short">Stop</span></button>
             {showWatchedButton(series) && (
               <button type="button" className="nope-btn watched-btn" disabled={!interactive} tabIndex={tab} aria-label={`Mark ${series.title} watched`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleWatched" })}>✓ Watched</button>
             )}
-            <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
+            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Continue watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) e.preventDefault(); }}>▶ <span className="label-full">Continue Watching</span><span className="label-short">Continue</span></a>
           </>
         ) : series.status === "disliked" ? (
           <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Watch anyways on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Watch Anyways</a>
         ) : fullyWatched ? (
           <>
-            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Watch again on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Watch Again</a>
             <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
+            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Watch again on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ Watch Again</a>
           </>
         ) : (
           <>
-          <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Start watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ <span className="label-full">Start Watching</span><span className="label-short">Watch</span></a>
             <button type="button" className="nope-btn" disabled={!interactive} tabIndex={tab} aria-label={`Didn't like ${series.title}`} onClick={() => onMutate("/api/marks", { seriesId: series.id, action: "toggleDisliked" })}>✕ Didn&rsquo;t Like</button>
+            <a className="watch-btn" href={watchUrl(series)} target="_blank" rel="noopener noreferrer" tabIndex={tab} aria-label={`Start watching on ${series.platformLabel}`} onClick={(e) => { if (!interactive) { e.preventDefault(); return; } onMutate("/api/marks", { seriesId: series.id, action: "watchNow" }); }}>▶ <span className="label-full">Start Watching</span><span className="label-short">Watch</span></a>
           </>
         )}
       </div>

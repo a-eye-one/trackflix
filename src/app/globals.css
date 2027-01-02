@@ -1577,3 +1577,7 @@ body{display:flex;flex-direction:column}
 .ratings-actions .ratings-close{flex:1 1 0;min-width:0;width:auto;margin-top:0;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ratings-actions .ratings-review{flex:1.5 1 0}
 .ratings-review-star{color:#f5a623}
+
+/* Card bottom order: Didn't Like left, Stop (■), red Watch/Continue right, one line */
+.card-bottom .watch-btn{background:#e50914;border:1px solid #e50914;color:#fff}
+.card-bottom .watch-btn:hover{background:#c40812}
