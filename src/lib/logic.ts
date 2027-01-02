@@ -123,10 +123,15 @@ export function watchUrl(s: Pick<SeriesItem, "platform" | "title">): string {
     case "netflix":
       return `https://www.netflix.com/search?q=${q}`;
     case "prime":
-      // Prime Video itself, not Amazon shopping search.
-      return `https://www.primevideo.com/search?phrase=${q}`;
+      // app.primevideo.com is the host the Prime Video app claims for
+      // deep links (www.primevideo.com stays in the browser/PWA webview);
+      // on desktop it redirects to the Prime Video web search.
+      return `https://app.primevideo.com/search?phrase=${q}`;
     case "max":
-      return `https://play.hbomax.com/search?q=${q}`;
+      // play.hbomax.com/search drops ?q= on the web and lands on home
+      // with an empty search box; carry both spellings so the app/web
+      // search picks the title up either way.
+      return `https://play.hbomax.com/search?q=${q}&query=${q}`;
     case "apple":
       return `https://tv.apple.com/search?term=${q}`;
     case "disney":
@@ -282,3 +287,29 @@ export function newSeasonInfo(
 
 /** Daniel's rule: notify only for shows the user rated 7 or higher. */
 export const NEW_SEASON_MIN_RATING = 7;
+
+/**
+ * Native-app deep link for the Watch button on phones/tablets.
+ * Plain https search URLs stay inside the installed PWA's webview on
+ * iOS (target=_blank included) and never hand off to the streaming
+ * app, so on mobile we try the app's own scheme first and fall back
+ * to watchUrl() if the app does not take over. Schemes are the ones
+ * the apps register (nflx/aiv/hbomax/disneyplus); Apple TV honors its
+ * https universal link, and Starz has no documented scheme, so both
+ * keep the https search URL.
+ */
+export function watchAppUrl(s: Pick<SeriesItem, "platform" | "title">): string {
+  const q = encodeURIComponent(s.title);
+  switch (s.platform) {
+    case "netflix":
+      return `nflx://www.netflix.com/search?q=${q}`;
+    case "prime":
+      return `aiv://aiv/search?phrase=${q}`;
+    case "max":
+      return `hbomax://search?q=${q}&query=${q}`;
+    case "disney":
+      return `disneyplus://search?q=${q}`;
+    default:
+      return watchUrl(s);
+  }
+}
