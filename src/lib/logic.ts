@@ -88,10 +88,13 @@ export function inList(s: SeriesItem, list: ListKey): boolean {
     case "watching":
       return s.status === "watching";
     case "watched":
-      // Watching with >=1 season watched also appears in Watched.
+      // >=1 season watched appears in Watched regardless of status
+      // (e.g. Stop Watching clears status but keeps season progress,
+      // which otherwise leaves a fully-watched series only in All) —
+      // except disliked, which lives in Didn't Like.
       return (
-        s.status === "watched" ||
-        (s.status === "watching" && (s.watchedThroughSeason ?? 0) >= 1)
+        s.status !== "disliked" &&
+        (s.status === "watched" || (s.watchedThroughSeason ?? 0) >= 1)
       );
     case "disliked":
       return s.status === "disliked";

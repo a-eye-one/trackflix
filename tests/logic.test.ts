@@ -91,6 +91,28 @@ describe("list semantics", () => {
     expect(inList(zero, "watched")).toBe(false);
   });
 
+  it("season progress with no status is in Watched (Foundation case)", () => {
+    // Watched all 3 seasons, not Watching (status cleared): was only
+    // in All — To Watch excludes it (no seasons remaining) and Watched
+    // required a status. Season progress alone now puts it in Watched.
+    const s = item({ status: null, watchedThroughSeason: 3, seasonCount: 3 });
+    expect(inList(s, "watched")).toBe(true);
+    expect(inList(s, "watching")).toBe(false);
+    expect(inList(s, "toWatch")).toBe(false);
+    expect(inList(s, "all")).toBe(true);
+    // Partial progress with no status: Watched and To Watch.
+    const partial = item({ status: null, watchedThroughSeason: 1, seasonCount: 3 });
+    expect(inList(partial, "watched")).toBe(true);
+    expect(inList(partial, "toWatch")).toBe(true);
+    // Disliked stays out of Watched even with season progress.
+    const disliked = item({ status: "disliked", watchedThroughSeason: 3, seasonCount: 3 });
+    expect(inList(disliked, "watched")).toBe(false);
+    expect(inList(disliked, "disliked")).toBe(true);
+    // No progress, no status: not Watched.
+    expect(inList(item({ status: null, watchedThroughSeason: null }), "watched")).toBe(false);
+    expect(inList(item({ status: null, watchedThroughSeason: 0 }), "watched")).toBe(false);
+  });
+
   it("fully watched leaves To Watch", () => {
     const s = item({ status: "watched", watchedThroughSeason: 3, seasonCount: 3 });
     expect(inList(s, "toWatch")).toBe(false);
